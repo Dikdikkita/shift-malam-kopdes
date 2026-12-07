@@ -1,0 +1,43 @@
+/* Efek atmosfer: vignette, grain, color grading, kedip, dan transisi. */
+#vignette { background: radial-gradient(ellipse at center, transparent 42%, rgba(0,0,0,.55) 74%, rgba(0,0,0,.93) 100%); }
+#view { filter: contrast(1.08) saturate(0.88); }
+
+#stage #grain {
+  top: -160px; left: -160px; width: calc(100% + 320px); height: calc(100% + 320px);
+  opacity: 0.045; background-size: 160px 160px; will-change: transform; animation: grain 0.5s steps(5) infinite;
+}
+@keyframes grain {
+  0% { transform: translate(0, 0); } 20% { transform: translate(-43px, 27px); } 40% { transform: translate(61px, -19px); }
+  60% { transform: translate(-27px, -57px); } 80% { transform: translate(39px, 51px); } 100% { transform: translate(0, 0); }
+}
+
+/* vignette berubah merah dan berdenyut saat dikejar */
+#stage.chase[data-state="CHASE"] #vignette {
+  background: radial-gradient(ellipse at center, transparent 35%, rgba(90,0,0,.55) 72%, rgba(40,0,0,.95) 100%);
+  animation: pulse 0.7s ease-in-out infinite alternate;
+}
+@keyframes pulse { from { opacity: 0.75; } to { opacity: 1; } }
+
+.screen.show, .panel.show { animation: appear 0.6s ease both; }
+@keyframes appear { from { opacity: 0; } to { opacity: 1; } }
+
+/* animasi tipografi menu */
+#menu h1 span { animation: rise 1.2s ease both; }
+#menu h1 span.red { animation: rise 1.2s 0.35s ease both, flicker 5.5s 1.6s infinite; text-shadow: 0 0 22px rgba(190,30,20,.55); }
+.kicker { animation: tracking 2s ease both; }
+@keyframes rise { from { opacity: 0; transform: translateY(2cqh); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
+@keyframes tracking { from { opacity: 0; letter-spacing: 0.9em; } to { opacity: 0.65; letter-spacing: 0.45em; } }
+@keyframes flicker {
+  0%, 18%, 22%, 62%, 66%, 100% { opacity: 1; }
+  20%, 64% { opacity: 0.25; }
+  63% { opacity: 0.8; }
+}
+#menu nav button { animation: appear 0.8s ease backwards; }
+#menu nav button:nth-child(1) { animation-delay: .5s; }
+#menu nav button:nth-child(2) { animation-delay: .65s; }
+#menu nav button:nth-child(3) { animation-delay: .8s; }
+#menu nav button:nth-child(4) { animation-delay: .95s; }
+#menu::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: #000; opacity: 0; animation: blackout 7s infinite; }
+@keyframes blackout { 0%, 70%, 73%, 76%, 100% { opacity: 0; } 71% { opacity: 0.5; } 75% { opacity: 0.32; } }
+
+#gameover h2 { animation: flicker 3s infinite; }

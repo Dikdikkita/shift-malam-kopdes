@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#000000">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-fullscreen">
+  <meta name="apple-mobile-web-app-title" content="Shift Malam">
+  <title>SHIFT MALAM KOPDES</title>
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/effects.css">
+  <link rel="stylesheet" href="css/touch.css">
+</head>
+<body>
+  <div id="stage" data-state="MAIN_MENU">
+    <canvas id="view"></canvas>
+    <canvas id="hide-view"></canvas>
+    <div id="vignette"></div>
+    <div id="grain"></div>
+    <canvas id="cine"></canvas>
+    <div id="red"></div>
+    <div id="white"></div>
+    <div id="black"></div>
+
+    <div id="hud">
+      <div class="hud-tl">
+        <div id="keys"><span class="label">KUNCI</span> <b id="key-count">0/5</b><span id="key-slots"></span></div>
+        <div id="objective"></div>
+      </div>
+      <div id="area"></div>
+      <div id="crosshair"></div>
+      <div id="prompt"></div>
+      <div class="hud-bl">
+        <span class="label">STAMINA</span>
+        <div id="stamina"><div id="stamina-fill"></div></div>
+      </div>
+      <div class="hud-br">
+        <div id="held" data-type="none"><span class="icon"></span><span><span class="label">DIBAWA</span><b id="held-name">Kosong</b></span></div>
+        <div id="held-help"></div>
+      </div>
+      <div id="lock-hint"></div>
+    </div>
+
+    <div id="message"></div>
+    <div id="subtitle"></div>
+    <div id="skip-hint"><span class="desktop-only">[SPASI] Lewati</span></div>
+
+    <div id="menu" class="screen">
+      <div class="menu-box">
+        <p class="kicker">KOPERASI DESA MERAH PUTIH</p>
+        <h1><span>SHIFT MALAM</span><span class="red">KOPDES</span></h1>
+        <nav>
+          <button data-action="new-game">NEW GAME</button>
+          <button data-action="settings">SETTINGS</button>
+          <button data-action="credits">CREDITS</button>
+          <button data-action="exit">EXIT</button>
+        </nav>
+        <p id="menu-notice"></p>
+      </div>
+      <p class="menu-foot">Gunakan headphone · <span class="desktop-only">Klik di mana saja</span><span class="touch-only">Ketuk layar</span> untuk menyalakan suara</p>
+    </div>
+
+    <div id="pause" class="screen">
+      <div class="menu-box center">
+        <h2>JEDA</h2>
+        <nav>
+          <button data-action="resume">LANJUTKAN</button>
+          <button data-action="controls">KONTROL</button>
+          <button data-action="settings">SETTINGS</button>
+          <button data-action="main-menu">MAIN MENU</button>
+        </nav>
+      </div>
+    </div>
+
+    <div id="gameover" class="screen">
+      <div class="menu-box center">
+        <h2 class="red">GAME OVER</h2>
+        <p>Shift malammu tidak pernah selesai.</p>
+        <nav>
+          <button data-action="retry">RETRY</button>
+          <button data-action="main-menu">MAIN MENU</button>
+        </nav>
+      </div>
+    </div>
+
+    <div id="victory" class="screen">
+      <div class="menu-box center">
+        <h2>YOU ESCAPED</h2>
+        <p>Kamu tidak akan mengambil shift malam lagi.</p>
+        <nav><button data-action="main-menu">MAIN MENU</button></nav>
+      </div>
+    </div>
+
+    <div id="panel-settings" class="panel">
+      <div class="panel-box">
+        <h3>SETTINGS</h3>
+        <label>Master Volume <input id="set-master" type="range" min="0" max="100" step="5"><output id="set-master-value"></output></label>
+        <label>Ambient Volume <input id="set-ambient" type="range" min="0" max="100" step="5"><output id="set-ambient-value"></output></label>
+        <label>Look Sensitivity <input id="set-sensitivity" type="range" min="20" max="300" step="5"><output id="set-sensitivity-value"></output></label>
+        <label>Graphics Quality
+          <select id="set-quality">
+            <option value="low">Low (384×216, tanpa grain)</option>
+            <option value="medium">Medium (512×288)</option>
+            <option value="high">High (720×405)</option>
+          </select>
+        </label>
+        <label>Fullscreen <input id="set-fullscreen" type="checkbox"></label>
+        <button data-action="close-panel">KEMBALI</button>
+      </div>
+    </div>
+
+    <div id="panel-credits" class="panel">
+      <div class="panel-box">
+        <h3>CREDITS</h3>
+        <p><b>SHIFT MALAM KOPDES</b></p>
+        <p>Game horor survival first-person dengan raycasting.</p>
+        <p>Engine, kode, tekstur dinding, dan efek dibuat dengan<br>JavaScript, HTML5 Canvas, CSS, dan Web Audio API.</p>
+        <p>Gambar Ghost, gambar pelari, musik, dan efek suara<br>memakai aset buatan pengembang.</p>
+        <p>Cerita ini fiksi dan tidak mewakili koperasi mana pun.</p>
+        <button data-action="close-panel">KEMBALI</button>
+      </div>
+    </div>
+
+    <div id="panel-controls" class="panel">
+      <div class="panel-box">
+        <h3>KONTROL</h3>
+        <dl class="desktop-only">
+          <dt>W A S D</dt><dd>Bergerak</dd>
+          <dt>Mouse</dt><dd>Melihat</dd>
+          <dt>Shift</dt><dd>Sprint</dd>
+          <dt>E</dt><dd>Interaksi (pintu, sembunyi, gembok)</dd>
+          <dt>F</dt><dd>Ambil item</dd>
+          <dt>G</dt><dd>Jatuhkan item</dd>
+          <dt>Q</dt><dd>Lempar item</dd>
+          <dt>Esc / P</dt><dd>Jeda</dd>
+        </dl>
+        <dl class="touch-only">
+          <dt>Joystick kiri</dt><dd>Bergerak (kecepatan tetap)</dd>
+          <dt>Tombol LARI di atas joystick</dt><dd>Geser jari ke sana, lari bertahan sampai joystick dilepas</dd>
+          <dt>Geser kanan</dt><dd>Melihat</dd>
+          <dt>AKSI</dt><dd>Pintu, sembunyi, gembok, keluar</dd>
+          <dt>AMBIL</dt><dd>Ambil item (muncul saat dekat item)</dd>
+          <dt>JATUH / LEMPAR</dt><dd>Muncul saat membawa item</dd>
+          <dt>II</dt><dd>Jeda</dd>
+        </dl>
+        <button data-action="close-panel">KEMBALI</button>
+      </div>
+    </div>
+
+    <div id="loading">Membuka koperasi…</div>
+  </div>
+  <div id="rotate"><div>Putar perangkat ke mode <b>landscape</b><br><small>untuk bermain</small></div></div>
+
+  <script src="js/core/config.js"></script>
+  <script src="js/core/utils.js"></script>
+  <script src="js/core/platform.js"></script>
+  <script src="js/core/assetLoader.js"></script>
+  <script src="js/core/stateManager.js"></script>
+  <script src="js/core/inputManager.js"></script>
+  <script src="js/core/engine.js"></script>
+  <script src="js/world/mapData.js"></script>
+  <script src="js/world/mapManager.js"></script>
+  <script src="js/world/navigation.js"></script>
+  <script src="js/render/textures.js"></script>
+  <script src="js/render/raycaster.js"></script>
+  <script src="js/render/overlays.js"></script>
+  <script src="js/entities/player.js"></script>
+  <script src="js/entities/ghost.js"></script>
+  <script src="js/systems/itemManager.js"></script>
+  <script src="js/systems/inventory.js"></script>
+  <script src="js/systems/hiding.js"></script>
+  <script src="js/audio/audioManager.js"></script>
+  <script src="js/ui/settings.js"></script>
+  <script src="js/ui/uiManager.js"></script>
+  <script src="js/ui/touchControls.js"></script>
+  <script src="js/cutscene/cutsceneManager.js"></script>
+  <script src="js/game.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>

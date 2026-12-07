@@ -1,0 +1,115 @@
+/* Tata letak, menu, dan HUD. Satuan cq* membuat UI mengikuti ukuran panggung 16:9. */
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { width: 100%; height: 100%; overflow: hidden; background: #000; }
+body { display: flex; align-items: center; justify-content: center; font-family: "Courier New", Courier, monospace; color: #d9d2c1; user-select: none; }
+
+#stage {
+  position: relative; overflow: hidden; background: #000;
+  width: min(100vw, calc(100vh * 16 / 9));
+  height: min(100vh, calc(100vw * 9 / 16));
+  container-type: size;
+}
+#stage canvas, #vignette, #grain, #red, #black, #white, .screen, .panel, #hud, #loading {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+}
+#view { image-rendering: pixelated; }
+#hide-view, #cine { display: none; pointer-events: none; }
+#vignette, #grain, #red, #black, #white { pointer-events: none; }
+#red { background: #8a0000; opacity: 0; }
+#black { background: #000; opacity: 0; }
+#white { background: #b9c6d8; opacity: 0; }
+
+/* ---------- HUD ---------- */
+#hud { display: none; pointer-events: none; font-size: 2.2cqh; text-shadow: 0 0 6px #000, 0 1px 2px #000; }
+#hud.show { display: block; }
+.label { font-size: 0.8em; letter-spacing: 0.18em; opacity: 0.7; }
+.hud-tl { position: absolute; top: 3cqh; left: 2.5cqw; }
+#keys b { font-size: 1.5em; margin: 0 0.5em; color: #f2cf63; }
+#key-slots { display: inline-flex; gap: 0.35em; vertical-align: middle; }
+#key-slots i { width: 0.75em; height: 1.3em; border: 1px solid #9b8c63; background: rgba(0,0,0,.5); }
+#key-slots i.on { background: #e7bd45; box-shadow: 0 0 8px #e7bd45; }
+#objective { margin-top: 0.7em; font-size: 0.9em; opacity: 0.85; }
+#area { position: absolute; top: 3cqh; right: 2.5cqw; letter-spacing: 0.12em; opacity: 0.75; }
+#crosshair {
+  position: absolute; left: 50%; top: 50%; width: 0.7cqh; height: 0.7cqh; margin: -0.35cqh 0 0 -0.35cqh;
+  border-radius: 50%; background: rgba(230,225,210,.75); box-shadow: 0 0 3px #000; transition: transform .12s, background .12s;
+}
+#crosshair.active { transform: scale(1.9); background: #f2cf63; }
+#crosshair.hidden { display: none; }
+#prompt { position: absolute; left: 0; right: 0; top: 58%; text-align: center; font-weight: bold; white-space: pre; }
+.hud-bl { position: absolute; left: 2.5cqw; bottom: 3.5cqh; }
+#stamina { width: 20cqw; height: 1.4cqh; margin-top: 0.6cqh; border: 1px solid rgba(217,210,193,.5); background: rgba(0,0,0,.5); }
+#stamina-fill { height: 100%; width: 100%; background: #b9c2a2; }
+#stamina.exhausted #stamina-fill { background: #b23a2d; }
+.hud-br { position: absolute; right: 2.5cqw; bottom: 3.5cqh; text-align: right; }
+#held { display: inline-flex; align-items: center; gap: 1em; padding: 0.7em 1.1em; border: 1px solid rgba(217,210,193,.35); background: rgba(0,0,0,.55); text-align: left; }
+#held b { display: block; font-size: 1.15em; }
+#held .icon { width: 2.4em; height: 2.4em; border: 1px dashed rgba(217,210,193,.4); position: relative; }
+#held[data-type="key"] .icon { border-style: solid; border-color: #e7bd45; }
+#held[data-type="key"] .icon::before { content: ""; position: absolute; left: .3em; top: .8em; width: .7em; height: .7em; border: .18em solid #e7bd45; border-radius: 50%; }
+#held[data-type="key"] .icon::after { content: ""; position: absolute; left: 1em; top: 1.1em; width: 1em; height: .18em; background: #e7bd45; box-shadow: .7em .3em 0 -.02em #e7bd45; }
+#held[data-type="can"] .icon::before { content: ""; position: absolute; left: .75em; top: .4em; width: .85em; height: 1.55em; background: #a83226; border-top: .25em solid #bbb; }
+#held[data-type="bottle"] .icon::before { content: ""; position: absolute; left: .8em; top: .8em; width: .75em; height: 1.3em; background: #3f7656; }
+#held[data-type="bottle"] .icon::after { content: ""; position: absolute; left: 1.02em; top: .2em; width: .3em; height: .7em; background: #3f7656; }
+#held-help { font-size: 0.8em; opacity: 0.7; margin-top: 0.5em; white-space: pre; }
+#lock-hint { position: absolute; left: 0; right: 0; bottom: 14cqh; text-align: center; font-size: 0.85em; opacity: 0.8; }
+
+#message, #subtitle { position: absolute; left: 8%; right: 8%; text-align: center; pointer-events: none; opacity: 0; transition: opacity .35s; text-shadow: 0 0 8px #000, 0 2px 3px #000; }
+#message { top: 17cqh; font-size: 2.6cqh; font-weight: bold; color: #f0e3bd; }
+#subtitle { bottom: 11cqh; font-family: Georgia, serif; font-size: 3.2cqh; }
+#message.show, #subtitle.show { opacity: 1; }
+#stage[data-state="PAUSED"] #message, #stage[data-state="PAUSED"] #subtitle { opacity: 0; }
+#skip-hint { position: absolute; right: 2.5cqw; bottom: 3cqh; font-size: 1.9cqh; opacity: 0; pointer-events: none; }
+#skip-hint.show { opacity: 0.6; }
+
+/* ---------- Menu & layar ---------- */
+.screen { display: none; font-size: 2.4cqh; }
+.screen.show { display: flex; flex-direction: column; justify-content: center; }
+.menu-box { padding: 0 8cqw; }
+.menu-box.center { text-align: center; }
+.kicker { letter-spacing: 0.45em; font-size: 0.9em; opacity: 0.65; margin-bottom: 1.5cqh; }
+h1, h2, h3 { font-family: Georgia, "Times New Roman", serif; }
+h1 { font-size: 11cqh; line-height: 1; letter-spacing: 0.04em; margin-bottom: 5cqh; }
+h1 span { display: block; }
+h2 { font-size: 9cqh; letter-spacing: 0.1em; margin-bottom: 2cqh; }
+.red { color: #b3231c; }
+nav { display: flex; flex-direction: column; align-items: flex-start; gap: 1.3cqh; margin-top: 3cqh; }
+.center nav { align-items: center; }
+button {
+  font: bold 2.7cqh "Courier New", Courier, monospace; letter-spacing: 0.2em; color: #d9d2c1;
+  background: rgba(0,0,0,.45); border: 1px solid rgba(217,210,193,.28); border-left: 0.6cqh solid #6d1a15;
+  padding: 1.2cqh 3cqw; min-width: 28cqw; text-align: left; cursor: pointer;
+  transition: transform .18s, background .18s, color .18s, border-color .18s;
+}
+.center button { text-align: center; }
+button:hover, button:focus-visible { background: rgba(130,24,18,.65); color: #fff; border-color: #d23a2f; transform: translateX(1cqw); outline: none; }
+.center button:hover, .center button:focus-visible { transform: scale(1.05); }
+button:active { transform: scale(0.97); }
+.menu-foot { position: absolute; bottom: 3cqh; left: 8cqw; font-size: 0.8em; opacity: 0.5; }
+#menu-notice { margin-top: 2cqh; font-size: 0.85em; color: #f0b9a8; max-width: 44cqw; }
+#menu { background: linear-gradient(90deg, rgba(0,0,0,.9) 0%, rgba(0,0,0,.6) 40%, rgba(0,0,0,.1) 100%); }
+#pause { background: rgba(0,0,0,.78); }
+#gameover { background: radial-gradient(circle, #1d0303 0%, #000 75%); }
+#victory { background: #000; }
+
+.panel { display: none; z-index: 5; background: rgba(0,0,0,.88); align-items: center; justify-content: center; font-size: 2.3cqh; }
+.panel.show { display: flex; }
+.panel-box { width: 62cqw; max-height: 94cqh; overflow: auto; border: 1px solid rgba(217,210,193,.25); padding: 4cqh 4cqw; background: #0b0908; text-align: center; }
+.panel-box h3 { font-size: 5cqh; margin-bottom: 3cqh; letter-spacing: 0.15em; }
+.panel-box p { margin-bottom: 1.8cqh; line-height: 1.5; }
+.panel-box label { display: grid; grid-template-columns: 1fr 1.3fr 5em; gap: 1cqw; align-items: center; text-align: left; margin-bottom: 2cqh; }
+.panel-box input[type="range"] { width: 100%; accent-color: #b3231c; }
+.panel-box input[type="checkbox"] { width: 2.6cqh; height: 2.6cqh; accent-color: #b3231c; }
+.panel-box select { font: inherit; background: #17110f; color: inherit; border: 1px solid #6d1a15; padding: .5cqh; width: 100%; }
+.panel-box button { text-align: center; margin-top: 2cqh; }
+.panel-box button:hover { transform: scale(1.03); }
+.panel-box dl { display: grid; grid-template-columns: 1fr 2fr; gap: 0.9cqh 2cqw; text-align: left; }
+.panel-box dt { font-weight: bold; color: #f2cf63; text-align: right; }
+
+#loading { z-index: 10; display: flex; align-items: center; justify-content: center; background: #000; font-size: 3cqh; letter-spacing: 0.2em; }
+
+/* browser ponsel: bilah alamat memengaruhi 100vh, jadi pakai dvh bila didukung */
+@supports (height: 100dvh) {
+  html, body { height: 100dvh; }
+  #stage { width: min(100vw, calc(100dvh * 16 / 9)); height: min(100dvh, calc(100vw * 9 / 16)); }
+}
