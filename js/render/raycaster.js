@@ -3,6 +3,7 @@
  * - Lantai & plafon: floor casting per baris (jarak, kabut, dan cahaya kilat dihitung sekali per baris)
  * - Furnitur: kotak AABB (sisi, atas, bawah) dengan depth buffer per piksel
  * - Sprite: billboard dengan alpha
+ * - Highlight: kotak ber-tag `hl` menyala berdenyut (penanda benda yang bisa diinteraksi); kekuatannya di this.highlights[tag]
  * Semua piksel ditulis ke ImageData berukuran sesuai kualitas grafis.
  *
  * Color grading (contrast 1,08 + saturasi 0,88): di desktop dilakukan filter CSS pada kanvas. Di ponsel filter itu
@@ -13,6 +14,7 @@
   var TS = 64, TM = 63;
   var FOG_R = 5, FOG_G = 8, FOG_B = 13;
   var NEAR = 0.04;
+  var HLC = [70, 185, 235];   // warna highlight (cyan), ditambahkan ke piksel benda yang disorot
 
   function fogAt(d) { return 1 / (1 + 0.035 * d + 0.017 * d * d); }
 
@@ -25,15 +27,27 @@
     this.gk = assets.bake ? 1.08 : 1;     // contrast(1.08): out = 1.08 * c - 10.2
     this.go = assets.bake ? -10.2 : 0;
     this.stats = { ms: 0 };
+    this.highlights = {};   // {tag: 0..1}; kotak dengan b.hl = tag menyala sebesar nilai ini
     // tekstur lantai per sel dihitung sekali (dipakai ratusan ribu kali per frame)
-    this.floorTex = [];
-    for (var cy = 0; cy < map.height; cy++) {
-      for (var cx = 0; cx < map.width; cx++) this.floorTex.push(this.tex[map.areaAt(cx + 0.5, cy + 0.5).floor]);
-    }
+    this.buildFloorTex();
     this.resize(C.QUALITY.medium.w, C.QUALITY.medium.h);
   };
 
   KD.Raycaster.prototype = {
+    // Ganti peta (pindah level): lantai per sel dibangun ulang dari data area peta baru
+    setMap: function (map) {
+      this.map = map;
+      this.buildFloorTex();
+    },
+
+    buildFloorTex: function () {
+      var map = this.map;
+      this.floorTex = [];
+      for (var cy = 0; cy < map.height; cy++) {
+        for (var cx = 0; cx < map.width; cx++) this.floorTex.push(this.tex[map.areaAt(cx + 0.5, cy + 0.5).floor]);
+      }
+    },
+
     resize: function (w, h) {
       this.w = w; this.h = h;
       this.canvas.width = w; this.canvas.height = h;
@@ -46,7 +60,10 @@
       this.rdyCol = new Float64Array(w);
       this.wallTop = new Int32Array(w);   // batas dinding per kolom: lantai mulai di wallBot, plafon berakhir di wallTop
       this.wallBot = new Int32Array(w);
-      this.proj = (w / 2) / Math.tan(C.FOV / 2);
+      // FOV horizontal 68 derajat di 16:9. Layar lebih lebar melihat lebih luas ke samping (FOV vertikal tetap),
+      // layar lebih tinggi (4:3) menampilkan lebih banyak ke atas dan bawah dengan FOV horizontal yang sama.
+      this.hTan = Math.tan(C.FOV / 2) * Math.max(1, (w / h) / (16 / 9));
+      this.proj = (w / 2) / this.hTan;
       for (var x = 0; x < w; x++) {
         var cx = 2 * (x + 0.5) / w - 1;
         this.colF[x] = Math.max(0, 1 - cx * cx * 0.85);
@@ -75,7 +92,7 @@
       var w = this.w, h = this.h, map = this.map;
       this.cam = cam;
       this.dx = Math.cos(cam.yaw); this.dy = Math.sin(cam.yaw);
-      var half = Math.tan(C.FOV / 2);
+      var half = this.hTan;
       this.px = -this.dy * half; this.py = this.dx * half;
       this.horizon = h / 2 + (cam.pitch || 0) * h;
       this.flashPower = cam.flash === undefined ? 0.55 : cam.flash;
@@ -262,6 +279,7 @@
       var cam = this.cam, w = this.w, h = this.h, S = this.proj, hz = this.horizon, camZ = cam.z;
       var map = this.map, depth = this.depth, tex = this.tex;
       var bw = b.x1 - b.x0, bd = b.y1 - b.y0, bh = b.z1 - b.z0;
+      var hlAmt = b.hl && this.highlights ? (this.highlights[b.hl] || 0) : 0;
 
       for (var x = range[0]; x <= range[1]; x++) {
         var rdx = this.rdxCol[x] || 1e-9, rdy = this.rdyCol[x] || 1e-9;
@@ -288,6 +306,7 @@
           }
           var texture = tex[b[face] || b.tex];
           u = b.rep && !b[face] ? (u % 1) : u / len;
+          var uEdge = !b.rep && (u < 0.03 || u > 0.97);   // tepi kiri/kanan sisi: garis tepi highlight
           var tx = (u * TS) & TM;
           var top = hz - (b.z1 - camZ) * S / tn, bot = hz - (b.z0 - camZ) * S / tn;
           y0 = Math.max(0, Math.ceil(top - 0.5)); y1 = Math.min(h, Math.ceil(bot - 0.5));
@@ -308,6 +327,10 @@
             if (b.rep && b.tex === 'shelf') ty = (v * TS) & TM;
             var lt = (light + flash * rowF[y]) * ao, c = tdata[(ty << 6) | tx];
             var r = (c & 255) * lt * kR + fR, g = ((c >> 8) & 255) * lt * kG + fG, bl = ((c >> 16) & 255) * lt * kB + fB;
+            if (hlAmt) {
+              var hk = hlAmt * ((uEdge || v < 0.07 || v > 0.93) ? 1 : 0.32);   // tepi lebih terang daripada permukaan
+              r += HLC[0] * hk; g += HLC[1] * hk; bl += HLC[2] * hk;
+            }
             buf[i] = 0xff000000 | ((bl < 0 ? 0 : bl > 255 ? 255 : bl) << 16) | ((g < 0 ? 0 : g > 255 ? 255 : g) << 8) | (r < 0 ? 0 : r > 255 ? 255 : r);
             depth[i] = tn;
           }
@@ -337,6 +360,10 @@
           var f = fogAt(d), q = 1 - f, lt = light * f * gk, c = sdata[(vv << 6) | uu];
           var r = (c & 255) * lt * 1.04 + FOG_R * q * gk + go, g = ((c >> 8) & 255) * lt * 0.99 + FOG_G * q * gk + go;
           var bl = ((c >> 16) & 255) * lt * 0.94 + (FOG_B * q + 3) * gk + go;
+          if (hlAmt) {
+            var hs = hlAmt * ((uu < 3 || uu > 60 || vv < 3 || vv > 60) ? 1 : 0.32);
+            r += HLC[0] * hs; g += HLC[1] * hs; bl += HLC[2] * hs;
+          }
           sb[i] = 0xff000000 | ((bl < 0 ? 0 : bl > 255 ? 255 : bl) << 16) | ((g < 0 ? 0 : g > 255 ? 255 : g) << 8) | (r < 0 ? 0 : r > 255 ? 255 : r);
           depth[i] = d;
         }

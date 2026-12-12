@@ -51,7 +51,7 @@
       for (i = 0; i < a.length; i++) {
         if (x >= a[i].x0 - 0.5 && x < a[i].x1 + 1 && y >= a[i].y0 - 0.5 && y < a[i].y1 + 1) return a[i];
       }
-      return a[4];
+      return a[this.data.defaultArea || 0];
     },
 
     reset: function () {

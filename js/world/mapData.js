@@ -196,6 +196,7 @@
     width: W,
     height: H,
     areas: AREAS,
+    defaultArea: 4,
     buildGrid: buildGrid,
     buildFurniture: buildFurniture,
 

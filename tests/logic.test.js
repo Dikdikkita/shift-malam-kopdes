@@ -318,7 +318,7 @@ test('barang yang mendarat memicu bunyi sehingga Ghost memeriksa titik jatuh', (
 
 test('state manager: transisi tidak sah ditolak', () => {
   const sm = new KD.StateManager(KD.createEvents()), S = KD.STATES;
-  assert.strictEqual(Object.keys(S).length, 10);
+  assert.strictEqual(Object.keys(S).length, 12);   // + MAP_SELECT dan GRABBED
   assert.ok(!sm.set(S.PLAYING));
   assert.ok(!sm.pause(), 'menu tidak bisa dijeda');
   assert.ok(sm.set(S.INTRO) && sm.set(S.PLAYING) && sm.set(S.CHASE) && sm.set(S.HIDING));

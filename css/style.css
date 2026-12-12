@@ -1,17 +1,17 @@
-/* Tata letak, menu, dan HUD. Satuan cq* membuat UI mengikuti ukuran panggung 16:9. */
+/* Tata letak, menu, dan HUD. Panggung memenuhi seluruh layar (rasio apa pun); satuan cq* mengikuti ukurannya. */
 * { margin: 0; padding: 0; box-sizing: border-box; }
 html, body { width: 100%; height: 100%; overflow: hidden; background: #000; }
 body { display: flex; align-items: center; justify-content: center; font-family: "Courier New", Courier, monospace; color: #d9d2c1; user-select: none; }
 
 #stage {
   position: relative; overflow: hidden; background: #000;
-  width: min(100vw, calc(100vh * 16 / 9));
-  height: min(100vh, calc(100vw * 9 / 16));
+  width: 100vw; height: 100vh;
   container-type: size;
 }
 #stage canvas, #vignette, #grain, #red, #black, #white, .screen, .panel, #hud, #loading {
   position: absolute; inset: 0; width: 100%; height: 100%;
 }
+#stage canvas { object-fit: cover; }   /* rasio di luar batas yang didukung dipotong, tidak diregangkan */
 #view { image-rendering: pixelated; }
 #hide-view, #cine { display: none; pointer-events: none; }
 #vignette, #grain, #red, #black, #white { pointer-events: none; }
@@ -23,13 +23,13 @@ body { display: flex; align-items: center; justify-content: center; font-family:
 #hud { display: none; pointer-events: none; font-size: 2.2cqh; text-shadow: 0 0 6px #000, 0 1px 2px #000; }
 #hud.show { display: block; }
 .label { font-size: 0.8em; letter-spacing: 0.18em; opacity: 0.7; }
-.hud-tl { position: absolute; top: 3cqh; left: 2.5cqw; }
+.hud-tl { position: absolute; top: calc(3cqh + env(safe-area-inset-top, 0px)); left: calc(2.5cqw + env(safe-area-inset-left, 0px)); }
 #keys b { font-size: 1.5em; margin: 0 0.5em; color: #f2cf63; }
 #key-slots { display: inline-flex; gap: 0.35em; vertical-align: middle; }
 #key-slots i { width: 0.75em; height: 1.3em; border: 1px solid #9b8c63; background: rgba(0,0,0,.5); }
 #key-slots i.on { background: #e7bd45; box-shadow: 0 0 8px #e7bd45; }
 #objective { margin-top: 0.7em; font-size: 0.9em; opacity: 0.85; }
-#area { position: absolute; top: 3cqh; right: 2.5cqw; letter-spacing: 0.12em; opacity: 0.75; }
+#area { position: absolute; top: calc(3cqh + env(safe-area-inset-top, 0px)); right: calc(2.5cqw + env(safe-area-inset-right, 0px)); letter-spacing: 0.12em; opacity: 0.75; }
 #crosshair {
   position: absolute; left: 50%; top: 50%; width: 0.7cqh; height: 0.7cqh; margin: -0.35cqh 0 0 -0.35cqh;
   border-radius: 50%; background: rgba(230,225,210,.75); box-shadow: 0 0 3px #000; transition: transform .12s, background .12s;
@@ -37,11 +37,11 @@ body { display: flex; align-items: center; justify-content: center; font-family:
 #crosshair.active { transform: scale(1.9); background: #f2cf63; }
 #crosshair.hidden { display: none; }
 #prompt { position: absolute; left: 0; right: 0; top: 58%; text-align: center; font-weight: bold; white-space: pre; }
-.hud-bl { position: absolute; left: 2.5cqw; bottom: 3.5cqh; }
+.hud-bl { position: absolute; left: calc(2.5cqw + env(safe-area-inset-left, 0px)); bottom: calc(3.5cqh + env(safe-area-inset-bottom, 0px)); }
 #stamina { width: 20cqw; height: 1.4cqh; margin-top: 0.6cqh; border: 1px solid rgba(217,210,193,.5); background: rgba(0,0,0,.5); }
 #stamina-fill { height: 100%; width: 100%; background: #b9c2a2; }
 #stamina.exhausted #stamina-fill { background: #b23a2d; }
-.hud-br { position: absolute; right: 2.5cqw; bottom: 3.5cqh; text-align: right; }
+.hud-br { position: absolute; right: calc(2.5cqw + env(safe-area-inset-right, 0px)); bottom: calc(3.5cqh + env(safe-area-inset-bottom, 0px)); text-align: right; }
 #held { display: inline-flex; align-items: center; gap: 1em; padding: 0.7em 1.1em; border: 1px solid rgba(217,210,193,.35); background: rgba(0,0,0,.55); text-align: left; }
 #held b { display: block; font-size: 1.15em; }
 #held .icon { width: 2.4em; height: 2.4em; border: 1px dashed rgba(217,210,193,.4); position: relative; }
@@ -59,13 +59,13 @@ body { display: flex; align-items: center; justify-content: center; font-family:
 #subtitle { bottom: 11cqh; font-family: Georgia, serif; font-size: 3.2cqh; }
 #message.show, #subtitle.show { opacity: 1; }
 #stage[data-state="PAUSED"] #message, #stage[data-state="PAUSED"] #subtitle { opacity: 0; }
-#skip-hint { position: absolute; right: 2.5cqw; bottom: 3cqh; font-size: 1.9cqh; opacity: 0; pointer-events: none; }
+#skip-hint { position: absolute; right: calc(2.5cqw + env(safe-area-inset-right, 0px)); bottom: calc(3cqh + env(safe-area-inset-bottom, 0px)); font-size: 1.9cqh; opacity: 0; pointer-events: none; }
 #skip-hint.show { opacity: 0.6; }
 
 /* ---------- Menu & layar ---------- */
 .screen { display: none; font-size: 2.4cqh; }
 .screen.show { display: flex; flex-direction: column; justify-content: center; }
-.menu-box { padding: 0 8cqw; }
+.menu-box { padding: 0 calc(8cqw + env(safe-area-inset-right, 0px)) 0 calc(8cqw + env(safe-area-inset-left, 0px)); }
 .menu-box.center { text-align: center; }
 .kicker { letter-spacing: 0.45em; font-size: 0.9em; opacity: 0.65; margin-bottom: 1.5cqh; }
 h1, h2, h3 { font-family: Georgia, "Times New Roman", serif; }
@@ -94,7 +94,7 @@ button:active { transform: scale(0.97); }
 
 .panel { display: none; z-index: 5; background: rgba(0,0,0,.88); align-items: center; justify-content: center; font-size: 2.3cqh; }
 .panel.show { display: flex; }
-.panel-box { width: 62cqw; max-height: 94cqh; overflow: auto; border: 1px solid rgba(217,210,193,.25); padding: 4cqh 4cqw; background: #0b0908; text-align: center; }
+.panel-box { width: min(62cqw, 115cqh); max-height: 94cqh; overflow: auto; border: 1px solid rgba(217,210,193,.25); padding: 4cqh 4cqw; background: #0b0908; text-align: center; }
 .panel-box h3 { font-size: 5cqh; margin-bottom: 3cqh; letter-spacing: 0.15em; }
 .panel-box p { margin-bottom: 1.8cqh; line-height: 1.5; }
 .panel-box label { display: grid; grid-template-columns: 1fr 1.3fr 5em; gap: 1cqw; align-items: center; text-align: left; margin-bottom: 2cqh; }
@@ -111,5 +111,40 @@ button:active { transform: scale(0.97); }
 /* browser ponsel: bilah alamat memengaruhi 100vh, jadi pakai dvh bila didukung */
 @supports (height: 100dvh) {
   html, body { height: 100dvh; }
-  #stage { width: min(100vw, calc(100dvh * 16 / 9)); height: min(100dvh, calc(100vw * 9 / 16)); }
+  #stage { height: 100dvh; }
 }
+
+/* ---------- progres objektif, cengkeraman, mencuci, dialog, pilih map ---------- */
+#prog-sub { font-size: 0.85em; color: #b9b29c; margin-top: 0.2em; }
+#struggle, #wash { position: absolute; left: 50%; transform: translateX(-50%); text-align: center; display: none; }
+#struggle { bottom: 20cqh; width: 46cqw; font-size: 1.25em; }
+#struggle.show, #wash.show { display: block; }
+#struggle #struggle-label { color: #ff7a6a; letter-spacing: 0.1em; text-shadow: 0 0 12px #000; animation: pulse 0.5s infinite alternate; }
+#struggle-bar, #wash-bar { margin-top: 0.5em; height: 1.1em; border: 1px solid rgba(217,210,193,.6); background: rgba(0,0,0,.6); }
+#struggle-fill { display: block; height: 100%; width: 0; background: #d23a2f; }
+#wash { bottom: 30cqh; width: 30cqw; }
+#wash-fill { display: block; height: 100%; width: 0; background: #5aa9d6; }
+#dialog { position: absolute; left: 50%; bottom: 17cqh; transform: translateX(-50%); display: none; padding: 0.6em 1.2em; background: rgba(0,0,0,.65); font-size: 1.3em; text-align: center; max-width: 80cqw; }
+#dialog.show { display: block; }
+#dialog b.ghost { color: #c9d6dd; } #dialog b.asisten { color: #e7bd45; }   /* kunci 'ghost' = Wowo, 'asisten' = Teddy */
+
+/* navigasi sasaran: panah berputar menunjuk ke mesin cuci / mobil, lengkap dengan jarak */
+#nav { position: absolute; left: 50%; top: calc(3cqh + env(safe-area-inset-top, 0px)); transform: translateX(-50%); display: none; align-items: center; gap: 0.7em;
+  padding: 0.35em 0.9em; background: rgba(0,0,0,.55); border: 1px solid rgba(75,224,255,.55); border-radius: 2em; color: #bff6ff; font-size: 0.9em; letter-spacing: 0.04em; white-space: nowrap; }
+#nav.show { display: flex; }
+#nav-arrow { display: block; width: 0; height: 0; border-left: 0.55em solid transparent; border-right: 0.55em solid transparent; border-bottom: 1.3em solid #4be0ff; filter: drop-shadow(0 0 4px #4be0ff); transition: transform .08s linear; }
+#nav.near #nav-arrow { animation: pulse 0.5s infinite alternate; }
+#map-cards { display: flex; gap: 2.5cqw; justify-content: center; margin: 2cqh 0 3cqh; }
+.map-card { display: flex; flex-direction: column; align-items: stretch; width: 30cqw; padding: 0; text-align: left; font: inherit; color: inherit; background: #0b0908; border: 1px solid rgba(217,210,193,.3); cursor: pointer; }
+.map-card:hover { border-color: #d23a2f; }
+.map-thumb { display: block; width: 100%; aspect-ratio: 16 / 9; background: #111 center / cover no-repeat; }
+.map-part { padding: 0.8em 1em 0; font-size: 0.75em; letter-spacing: 0.2em; color: #d23a2f; }
+.map-card b { padding: 0.2em 1em 0; font-size: 1.15em; }
+.map-blurb { padding: 0.4em 1em 1em; font-size: 0.85em; color: #b9b29c; line-height: 1.4; }
+.map-done { display: none; padding: 0 1em 0.8em; font-size: 0.8em; color: #e7bd45; }
+.map-card.done .map-done { display: block; }
+#victory-next { display: none; }
+
+/* ikon ompreng yang dibawa */
+#held[data-type="tray_dirty"] .icon, #held[data-type="tray_clean"] .icon { border-style: solid; border-color: #aab2b5; background: linear-gradient(135deg, #8d8a7c 0 50%, #a5acb0 50%); }
+#held[data-type="tray_clean"] .icon { background: linear-gradient(135deg, #cdd4d8 0 50%, #aab2b5 50%); border-color: #e4e9ec; }

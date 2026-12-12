@@ -14,10 +14,15 @@ Script klasik (bukan ES module) dengan satu namespace `KD`, agar game bisa dibuk
 | Navigation & Pathfinding | `world/navigation.js` | Nav-grid 2 node per petak, A*, penghalusan jalur |
 | Raycasting Renderer | `render/raycaster.js` | DDA, floor casting, kotak furnitur, sprite, kabut |
 | Player Controller | `entities/player.js` | Gerak, stamina, camera bob, langkah |
-| Ghost AI | `entities/ghost.js` | Patrol, deteksi, chase, pencarian |
+| Ghost AI (nama di game: Wowo) | `entities/ghost.js` | Patrol, deteksi, chase, pencarian |
 | Item Manager | `systems/itemManager.js` | Spawn acak, fisika lempar, pencarian item |
 | Inventory System | `systems/inventory.js` | Satu slot: take, drop, throw, consume |
 | Hiding System | `systems/hiding.js` | Masuk/keluar, kamera POV |
+| Levels | `world/levels.js`, `Game.loadLevel` | Registry level (peta, objektif, musuh, teks, audio, grup aset); `KD.MAP_DATA` tetap alias Kopdes |
+| Tray Objective | `systems/trayObjective.js` | Objektif Dapur MBG: mesin cuci, ompreng, mobil |
+| Assistant | `entities/assistant.js` | Teddy, musuh kedua (turunan Ghost): grab, stun, tidak membunuh |
+| Encounter | `systems/encounter.js` | Dialog saat Wowo (Ghost) dan Teddy (Asisten) berpapasan |
+| Layout | `core/config.js` (`KD.viewSize`), `Game.fitView` | Panggung memenuhi layar; kanvas render, overlay, dan sinematik disesuaikan dengan rasio (jumlah piksel tetap, FOV vertikal tetap) |
 | Asset Loader | `core/assetLoader.js` | Memuat gambar/audio eksternal (manifest), lewat fetch atau `assets-bundle.js` di `file://`; berkas gagal dilewati |
 | Audio Manager | `audio/audioManager.js` | Berkas audio (dekode, normalisasi, loop, crossfade, klip variasi) dengan sintesis Web Audio sebagai cadangan per suara |
 | UI Manager | `ui/uiManager.js` | Menu, HUD, pesan, settings |
@@ -28,15 +33,17 @@ Script klasik (bukan ES module) dengan satu namespace `KD`, agar game bisa dibuk
 
 ## State
 
+Nama di kode (`Ghost`, `Assistant`/`asisten`, aset `ghost_*`, `asisten_*`) tetap; nama yang tampil di game adalah **Wowo** dan **Teddy**.
+
 ```
 MAIN_MENU → INTRO → PLAYING ⇄ CHASE
-                    PLAYING/CHASE ⇄ HIDING
+                    PLAYING/CHASE ⇄ HIDING   (HIDING → GRABBED: dicengkeram tepat saat keluar)
                     PLAYING/CHASE → CAUGHT → GAME_OVER → PLAYING (retry) | MAIN_MENU
                     PLAYING/CHASE → ESCAPE_CUTSCENE → VICTORY → MAIN_MENU
 INTRO/PLAYING/CHASE/HIDING ⇄ PAUSED → MAIN_MENU
 ```
 
-Pemain hanya diproses pada `PLAYING`, `CHASE`, `HIDING`. Ghost, item, dan pintu tidak diperbarui
+Pemain hanya diproses pada `PLAYING`, `CHASE`, `HIDING`. Ghost (Wowo), item, dan pintu tidak diperbarui
 saat `PAUSED`.
 
 ## Ghost AI

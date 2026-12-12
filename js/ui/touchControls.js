@@ -40,12 +40,14 @@
     el('span', null, 'LARI', this.sprintBtn);
 
     this.btn = {};
-    this.btn.e = this.button('t-btn t-e', 'AKSI', function () { input.tap('KeyE'); });
+    // AKSI: ketuk untuk interaksi, tahan untuk mencuci ompreng (KeyE tetap "ditekan" selama jari menempel)
+    this.btn.e = this.button('t-btn t-e', 'AKSI', function () { input.tap('KeyE'); input.setVirtual('KeyE', true); }, function () { input.setVirtual('KeyE', false); });
     this.btn.f = this.button('t-btn t-f', 'AMBIL', function () { input.tap('KeyF'); });
     this.btn.g = this.button('t-btn t-g', 'JATUH', function () { input.tap('KeyG'); });
     this.btn.q = this.button('t-btn t-q', 'LEMPAR', function () { input.tap('KeyQ'); });
     this.btn.pause = this.button('t-btn t-pause', 'II', function () { game.pause(); });
     this.btn.skip = this.button('t-btn t-skip', 'LEWATI', function () { input.tap('Space'); });
+    this.btn.struggle = this.button('t-btn t-struggle', 'LEPAS', function () { input.tap('KeyE'); });
 
     this.bindStick(moveZone);
     this.bindLook(lookZone);
@@ -63,7 +65,7 @@
   };
 
   KD.TouchControls.prototype = {
-    button: function (cls, label, onPress) {
+    button: function (cls, label, onPress, onRelease) {
       var b = el('button', cls, label, this.root), self = this;
       b.type = 'button';
       b.addEventListener('pointerdown', function (e) {
@@ -72,7 +74,7 @@
         if (navigator.vibrate) navigator.vibrate(10);
         onPress(e);
       });
-      var up = function () { b.classList.remove('down'); };
+      var up = function () { b.classList.remove('down'); if (onRelease) onRelease(); };
       b.addEventListener('pointerup', up);
       b.addEventListener('pointercancel', up);
       b.addEventListener('pointerleave', up);
@@ -190,7 +192,7 @@
     setState: function (state) {
       var S = KD.STATES;
       var mode = (state === S.PLAYING || state === S.CHASE || state === S.HIDING) ? 'play' :
-        state === S.INTRO ? 'intro' : 'off';
+        state === S.GRABBED ? 'grab' : state === S.INTRO ? 'intro' : 'off';
       if (mode === this.mode) return;
       this.mode = mode;
       this.root.dataset.mode = mode;
@@ -213,6 +215,7 @@
       this.lookId = null;
       this.lookQ.x = this.lookQ.y = 0;
       this.input.setVirtual('ShiftLeft', false);
+      this.input.setVirtual('KeyE', false);
       Object.keys(this.btn).forEach(function (k) { this.btn[k].classList.remove('down'); }, this);
     },
 

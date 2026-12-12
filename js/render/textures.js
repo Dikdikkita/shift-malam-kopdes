@@ -287,6 +287,9 @@
       stains(g, 9, 'rgba(20,20,10,0.22)'); noise(g, 20);
     });
     T.lamp = tex(function (g) { rect(g, '#fff4d0', 0, 0, TS, TS); rect(g, '#c9bd92', 0, 0, TS, 4); rect(g, '#c9bd92', 0, 60, TS, 4); });
+    // tekstur tambahan dari modul map lain (mis. dapur)
+    KD.TexHelpers = { TS: TS, rnd: rnd, rect: rect, noise: noise, stains: stains, tex: tex, text: text, tiles: tiles, signTex: signTex, canvas: canvas, plaster: plaster };
+    (KD.extraTextures || []).forEach(function (fn) { fn(T, KD.TexHelpers); });
     return T;
   }
 
@@ -380,6 +383,26 @@
     return pixels(c);
   }
 
+  // ompreng stainless (cadangan bila gambar tidak ada): dari atas, 5 sekat
+  function drawTray(clean) {
+    var c = canvas(48, 36), g = c.getContext('2d', { willReadFrequently: true });
+    rect(g, clean ? '#b9c0c4' : '#8d8a7c', 1, 1, 46, 34);
+    [[4, 4, 12, 12], [18, 4, 12, 12], [32, 4, 12, 12], [4, 18, 14, 14], [20, 18, 24, 14]].forEach(function (r) {
+      rect(g, clean ? '#d6dcdf' : '#6d5a3c', r[0], r[1], r[2], r[3]);
+    });
+    if (!clean) { rect(g, '#b4502b', 6, 6, 5, 4); rect(g, '#e8e0c4', 24, 24, 8, 5); }
+    return pixels(c);
+  }
+  // Penanda melayang di atas benda yang harus diinteraksi (mesin cuci, mobil): panah cyan menunjuk ke bawah
+  function drawMarker() {
+    var c = canvas(48, 64), g = c.getContext('2d', { willReadFrequently: true });
+    function arrow() { g.beginPath(); g.moveTo(17, 4); g.lineTo(31, 4); g.lineTo(31, 26); g.lineTo(44, 26); g.lineTo(24, 58); g.lineTo(4, 26); g.lineTo(17, 26); g.closePath(); }
+    g.lineJoin = 'round';
+    arrow(); g.lineWidth = 7; g.strokeStyle = '#03171d'; g.stroke();
+    arrow(); g.fillStyle = '#4be0ff'; g.fill();
+    g.fillStyle = '#c9faff'; g.fillRect(19, 7, 4, 18);                // kilau
+    return pixels(c);
+  }
   function drawKey() {
     var c = canvas(48, 48), g = c.getContext('2d', { willReadFrequently: true });
     g.strokeStyle = '#ffd34d'; g.lineWidth = 6;
@@ -404,23 +427,25 @@
 
   // Saturasi 0,88 (bagian dari color grading) ditanam langsung pada warna tekstur dan sprite; hanya data piksel,
   // kanvas aslinya (dipakai cutscene) tidak diubah. Padanan matriks saturate() CSS.
-  function bakeSaturation(assets) {
-    var s = 0.88, seen = [];
+  var graded = [];   // data yang sudah dikenai saturasi (hindari dua kali)
+  function gradeSprite(spr) {
+    var s = 0.88;
     var a0 = 0.213 + 0.787 * s, a1 = 0.715 - 0.715 * s, a2 = 0.072 - 0.072 * s;
     var b0 = 0.213 - 0.213 * s, b1 = 0.715 + 0.285 * s;
     var c2 = 0.072 + 0.928 * s;
-    function grade(spr) {
-      if (!spr || !spr.data || seen.indexOf(spr.data) >= 0) return;
-      seen.push(spr.data);
-      var d = spr.data;
-      for (var i = 0; i < d.length; i++) {
-        var c = d[i], r = c & 255, g = (c >> 8) & 255, b = (c >> 16) & 255;
-        var nr = a0 * r + a1 * g + a2 * b, ng = b0 * r + b1 * g + a2 * b, nb = b0 * r + a1 * g + c2 * b;
-        d[i] = ((c >>> 24) << 24 | (nb > 255 ? 255 : nb + 0.5 | 0) << 16 | (ng > 255 ? 255 : ng + 0.5 | 0) << 8 | (nr > 255 ? 255 : nr + 0.5 | 0)) >>> 0;
-      }
+    if (!spr || !spr.data || graded.indexOf(spr.data) >= 0) return;
+    graded.push(spr.data);
+    var d = spr.data;
+    for (var i = 0; i < d.length; i++) {
+      var c = d[i], r = c & 255, g = (c >> 8) & 255, b = (c >> 16) & 255;
+      var nr = a0 * r + a1 * g + a2 * b, ng = b0 * r + b1 * g + a2 * b, nb = b0 * r + a1 * g + c2 * b;
+      d[i] = ((c >>> 24) << 24 | (nb > 255 ? 255 : nb + 0.5 | 0) << 16 | (ng > 255 ? 255 : ng + 0.5 | 0) << 8 | (nr > 255 ? 255 : nr + 0.5 | 0)) >>> 0;
     }
-    Object.keys(assets.textures).forEach(function (k) { grade(assets.textures[k]); });
-    Object.keys(assets.sprites).forEach(function (k) { grade(assets.sprites[k]); });
+  }
+  KD.gradeSprite = gradeSprite;
+  function bakeSaturation(assets) {
+    Object.keys(assets.textures).forEach(function (k) { gradeSprite(assets.textures[k]); });
+    Object.keys(assets.sprites).forEach(function (k) { gradeSprite(assets.sprites[k]); });
   }
 
   /* external: sprite dari KD.loadAssets (opsional). Kunci yang tidak ada memakai gambar prosedural.
@@ -436,7 +461,11 @@
         ghost1: ext.ghost_float_b || drawGhost(1),
         ghostFace: ext.ghost_chase || drawGhost(2),
         runner: ext.player_run || null, // hanya dipakai di cutscene kabur
-        key: drawKey(), can: drawCan(), bottle: drawBottle()
+        key: drawKey(), can: drawCan(), bottle: drawBottle(),
+        trayDirty: ext.tray_dirty || drawTray(false), trayClean: ext.tray_clean || drawTray(true), marker: drawMarker(),
+        // musuh kedua (map dapur): tanpa gambar, memakai sprite Ghost sebagai placeholder
+        asistenA: ext.asisten_walk_a || null, asistenB: ext.asisten_walk_b || null,
+        asistenChase: ext.asisten_chase || null, asistenStun: ext.asisten_stun || null
       }
     };
     assets.bake = !!(opts && opts.bake);

@@ -10,13 +10,7 @@ const root = path.join(__dirname, '..');
 require(path.join(root, 'js', 'core', 'assetLoader.js'));
 const KD = global.KD;
 
-function allPaths() {
-  const list = [];
-  const M = KD.ASSET_MANIFEST;
-  Object.values(M.images).forEach((p) => list.push(p));
-  Object.values(M.audio).forEach((v) => (Array.isArray(v) ? v : [v]).forEach((p) => list.push(p)));
-  return list;
-}
+function allPaths() { return KD.manifestPaths(); }
 
 test('semua berkas di manifest ada di folder assets', () => {
   const missing = allPaths().filter((p) => !fs.existsSync(path.join(root, p)));

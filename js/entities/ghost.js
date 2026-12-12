@@ -6,12 +6,17 @@
   'use strict';
   var U = KD.U, C = KD.CONFIG;
 
-  KD.Ghost = function (map, nav, events, rnd) {
+  /* opts (opsional, dipakai Asisten): {cfg, evp (awalan event), start, waypoints (nama field data)} */
+  KD.Ghost = function (map, nav, events, rnd, opts) {
+    opts = opts || {};
     this.map = map;
     this.nav = nav;
     this.events = events;
     this.rnd = rnd || Math.random;
-    this.reset(map.data.ghostStart);
+    this.cfg = opts.cfg || C.GHOST;
+    this.evp = opts.evp || 'ghost';
+    this.waypointKey = opts.waypoints || 'waypoints';
+    this.reset(opts.start || map.data.ghostStart);
   };
 
   KD.Ghost.prototype = {
@@ -29,7 +34,8 @@
       this.searchBase = 0;
       this.moveTime = 0;
       this.repath = 0;
-      this.idle = C.GHOST.startDelay;
+      this.idle = this.cfg.startDelay;
+      this.boost = 1;
       this.stepDist = 0;
       this.stuckTimer = 0;
       this.stuckPos = { x: this.x, y: this.y };
@@ -40,7 +46,7 @@
 
     canSee: function (p) {
       if (p.hidden) return false;
-      var G = C.GHOST;
+      var G = this.cfg;
       var dx = p.x - this.x, dy = p.y - this.y;
       var d = Math.hypot(dx, dy);
       if (d > G.viewRange) return false;
@@ -48,15 +54,29 @@
       return this.map.lineOfSight(this.x, this.y, p.x, p.y);
     },
 
-    hearNoise: function (x, y) {
+    // range (opsional): jangkauan dengar khusus untuk suara ini (mis. suara air saat mencuci lebih pelan)
+    hearNoise: function (x, y, range) {
       if (this.mode === 'CHASE') return false;
-      if (U.dist(this.x, this.y, x, y) > C.GHOST.hearRange) return false;
+      if (U.dist(this.x, this.y, x, y) > (range || this.cfg.hearRange)) return false;
       this.idle = 0;
       this.goSearch({ x: x, y: y });
       return true;
     },
 
+    // Dipanggil dari luar (jeritan Asisten): menuju lokasi itu sedikit lebih cepat dari biasanya
+    summon: function (x, y) {
+      if (this.mode === 'CHASE') return false;
+      this.idle = 0;
+      this.goSearch({ x: x, y: y });
+      this.boost = 1.35;
+      return true;
+    },
+
+    // true bila boleh menangkap pemain pada frame ini (Asisten memakai cooldown)
+    canCatch: function () { return true; },
+
     goSearch: function (pos) {
+      this.boost = 1;
       this.mode = 'SEARCH_MOVE';
       this.target = { x: pos.x, y: pos.y };
       this.path = this.nav.findPath(this.x, this.y, pos.x, pos.y);
@@ -65,12 +85,13 @@
     },
 
     startLook: function () {
-      var G = C.GHOST;
+      var G = this.cfg;
+      this.boost = 1;
       this.mode = 'SEARCH_LOOK';
       this.path = [];
       this.searchTimer = G.searchMin + this.rnd() * (G.searchMax - G.searchMin);
       this.searchBase = this.facing;
-      this.events.emit('ghost:searchStart', { x: this.x, y: this.y });
+      this.events.emit(this.evp + ':searchStart', { x: this.x, y: this.y });
     },
 
     startPatrol: function () {
@@ -81,7 +102,7 @@
     },
 
     pickWaypoint: function () {
-      var pts = this.map.data.waypoints;
+      var pts = this.map.data[this.waypointKey] || this.map.data.waypoints;
       var here = this.map.areaAt(this.x, this.y).id;
       for (var tries = 0; tries < 12; tries++) {
         var w = pts[Math.floor(this.rnd() * pts.length)];
@@ -124,12 +145,12 @@
       var step = Math.min(d, speed * dt);
       var ox = this.x, oy = this.y;
       this.turnToward(Math.atan2(dy, dx), dt, 9);
-      this.map.move(this, dx / d * step, dy / d * step, C.GHOST.radius);
+      this.map.move(this, dx / d * step, dy / d * step, this.cfg.radius);
       var moved = U.dist(ox, oy, this.x, this.y);
       this.stepDist += moved;
       if (this.stepDist > 0.8) {
         this.stepDist = 0;
-        this.events.emit('ghost:step', { x: this.x, y: this.y, chase: this.mode === 'CHASE' });
+        this.events.emit(this.evp + ':step', { x: this.x, y: this.y, chase: this.mode === 'CHASE' });
       }
       return false;
     },
@@ -152,13 +173,13 @@
 
     /* Mengembalikan true bila pemain tertangkap pada frame ini. */
     update: function (dt, player) {
-      var G = C.GHOST;
+      var G = this.cfg;
       this.animTime += dt;
       this.chaseCooldown = Math.max(0, this.chaseCooldown - dt);
       var sees = this.canSee(player);
       this.visible = sees;
 
-      if (!player.hidden && U.dist(this.x, this.y, player.x, player.y) < G.catchDist &&
+      if (!player.hidden && this.canCatch() && U.dist(this.x, this.y, player.x, player.y) < G.catchDist &&
           this.map.lineOfSight(this.x, this.y, player.x, player.y)) return true;
 
       if (sees) {
@@ -168,7 +189,7 @@
           this.idle = 0;
           this.repath = 0;
           this.lostTimer = 0;
-          if (this.chaseCooldown <= 0) this.events.emit('ghost:chaseStart', { x: this.x, y: this.y });
+          if (this.chaseCooldown <= 0) this.events.emit(this.evp + ':chaseStart', { x: this.x, y: this.y });
         }
       } else {
         this.seeTimer = Math.max(0, this.seeTimer - dt * 2);
@@ -204,7 +225,7 @@
         this.turnToward(this.facing + Math.sin(this.animTime * 1.3), dt, 0.8);
       } else if (this.mode === 'SEARCH_MOVE') {
         this.moveTime += dt;
-        if (this.follow(dt, G.searchSpeed) || this.moveTime > 14) this.startLook();
+        if (this.follow(dt, G.searchSpeed * this.boost) || this.moveTime > 14) this.startLook();
       } else if (this.mode === 'SEARCH_LOOK') {
         this.searchTimer -= dt;
         this.turnToward(this.searchBase + Math.sin(this.searchTimer * 2.4) * 1.7, dt, 4);

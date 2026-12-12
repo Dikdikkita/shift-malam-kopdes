@@ -72,19 +72,56 @@
       var S = KD.STATES;
       this.closePanel();
       $('menu').classList.toggle('show', state === S.MAIN_MENU);
+      $('mapselect').classList.toggle('show', state === S.MAP_SELECT);
       $('pause').classList.toggle('show', state === S.PAUSED);
       $('gameover').classList.toggle('show', state === S.GAME_OVER);
       $('victory').classList.toggle('show', state === S.VICTORY);
-      $('hud').classList.toggle('show', state === S.PLAYING || state === S.CHASE || state === S.HIDING);
+      $('hud').classList.toggle('show', state === S.PLAYING || state === S.CHASE || state === S.HIDING || state === S.GRABBED);
+      $('struggle').classList.toggle('show', state === S.GRABBED);
+      if (state !== S.GRABBED) $('struggle-fill').style.width = '0';
       $('stage').dataset.state = state;
       if (state !== S.INTRO) this.subtitle('');
       $('skip-hint').classList.toggle('show', state === S.INTRO);
     },
 
-    buildKeySlots: function () {
+    buildKeySlots: function (total) {
       var box = $('key-slots');
       box.innerHTML = '';
-      for (var i = 0; i < KD.CONFIG.KEYS_REQUIRED; i++) box.appendChild(document.createElement('i'));
+      this.slotTotal = total || KD.CONFIG.KEYS_REQUIRED;
+      for (var i = 0; i < this.slotTotal; i++) box.appendChild(document.createElement('i'));
+      this.cache.slots = -1;
+    },
+
+    // Kartu pilih map: gambar mini dan tanda selesai
+    setMapCards: function (progress) {
+      document.querySelectorAll('.map-card').forEach(function (card) {
+        var L = KD.LEVELS[card.getAttribute('data-map')];
+        card.querySelector('.map-thumb').style.backgroundImage = 'url("' + KD.assetUrl(L.thumb) + '")';
+        card.classList.toggle('done', !!progress[L.id]);
+      });
+    },
+    setGameOver: function (str) { $('gameover-text').textContent = str; },
+    setVictory: function (v) {
+      $('victory-title').textContent = v.title;
+      $('victory-text').textContent = v.text;
+      var nx = $('victory-next');
+      nx.style.display = v.next ? 'block' : 'none';
+      if (v.next) nx.textContent = v.nextLabel;
+    },
+
+    // Dialog antar-musuh: nama pembicara berwarna + kalimat
+    dialog: function (who, text, seconds) {
+      $('dialog-who').textContent = (who === 'ghost' ? 'WOWO' : 'TEDDY') + ':';
+      $('dialog-who').className = who;
+      $('dialog-text').textContent = text;
+      $('dialog').classList.add('show');
+      this.dialogTime = seconds || 2;
+    },
+    setStruggle: function (v) { $('struggle-fill').style.width = Math.max(0, Math.min(100, v)).toFixed(1) + '%'; },
+    setStruggleLabel: function (s) { this.text('struggle-label', s); },
+    setWash: function (v) {
+      $('wash').classList.toggle('show', v > 0);
+      $('wash-fill').style.width = (v * 100).toFixed(0) + '%';
     },
 
     text: function (id, value) {
@@ -95,12 +132,16 @@
 
     // data: {keys, held, heldType, stamina, exhausted, prompt, area, objective, hiding, chase, locked}
     updateHUD: function (data) {
-      var total = KD.CONFIG.KEYS_REQUIRED;
-      this.text('key-count', data.keys + '/' + total);
-      if (this.cache.slots !== data.keys) {
-        this.cache.slots = data.keys;
+      // progres umum: {label, count, total, sub}; tanpa itu dipakai hitungan kunci Kopdes
+      var P = data.progress || { label: 'KUNCI', count: data.keys, total: KD.CONFIG.KEYS_REQUIRED, sub: '' };
+      if (this.slotTotal !== P.total) this.buildKeySlots(P.total);
+      this.text('prog-label', P.label);
+      this.text('prog-sub', P.sub || '');
+      this.text('key-count', P.count + '/' + P.total);
+      if (this.cache.slots !== P.count) {
+        this.cache.slots = P.count;
         var slots = $('key-slots').children;
-        for (var i = 0; i < slots.length; i++) slots[i].className = i < data.keys ? 'on' : '';
+        for (var i = 0; i < slots.length; i++) slots[i].className = i < P.count ? 'on' : '';
       }
       this.text('held-name', data.held || 'Kosong');
       $('held').dataset.type = data.heldType || 'none';
@@ -111,9 +152,21 @@
       $('crosshair').classList.toggle('active', !!data.prompt);
       $('crosshair').classList.toggle('hidden', data.hiding);
       this.text('area', data.area);
+      this.setNav(data.nav);
       this.text('objective', data.objective);
       $('stage').classList.toggle('chase', data.chase);
       this.text('lock-hint', data.locked || KD.IS_TOUCH ? '' : 'Klik layar untuk mengunci mouse');
+    },
+
+    // Panah navigasi ke sasaran: nav = {rel (radian, 0 = lurus ke depan, + = kanan), dist, label} atau null
+    setNav: function (nav) {
+      var el = $('nav');
+      el.classList.toggle('show', !!nav);
+      if (!nav) return;
+      var deg = Math.round(nav.rel * 180 / Math.PI);
+      if (this.cache.navDeg !== deg) { this.cache.navDeg = deg; $('nav-arrow').style.transform = 'rotate(' + deg + 'deg)'; }
+      el.classList.toggle('near', nav.dist < 2.5);
+      this.text('nav-text', nav.label + ' · ' + Math.max(1, Math.round(nav.dist)) + ' m');
     },
 
     message: function (str, seconds) {
@@ -136,6 +189,10 @@
       if (this.messageTime > 0) {
         this.messageTime -= dt;
         if (this.messageTime <= 0) $('message').classList.remove('show');
+      }
+      if (this.dialogTime > 0) {
+        this.dialogTime -= dt;
+        if (this.dialogTime <= 0) $('dialog').classList.remove('show');
       }
     },
 

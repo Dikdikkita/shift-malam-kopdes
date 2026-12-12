@@ -56,6 +56,12 @@ html.touch #touch .t-btn.down { opacity: .95; background: rgba(130,24,18,.7); bo
 .t-pause { width: 8vh; height: 8vh; left: 50%; margin-left: -4vh; top: calc(2vh + env(safe-area-inset-top)); border-radius: 1.2vh !important; font-size: 2.6vh !important; }
 .t-skip { display: none !important; width: 17vh; height: 17vh; right: calc(3vw + env(safe-area-inset-right)); bottom: calc(5vh + env(safe-area-inset-bottom)); font-size: 2.4vh !important; }
 
+/* LEPAS: tombol besar di tengah-kanan, hanya saat dicengkeram Asisten */
+.t-struggle { display: none !important; width: 26vh; height: 26vh; right: calc(6vw + env(safe-area-inset-right)); bottom: calc(14vh + env(safe-area-inset-bottom)); font-size: 3.6vh !important; border-color: #d23a2f !important; }
+#touch[data-mode="grab"] .t-btn, #touch[data-mode="grab"] .t-zone { display: none !important; }
+#touch[data-mode="grab"] .t-struggle { display: flex !important; opacity: .9 !important; background: rgba(130,24,18,.55) !important; }
+#touch[data-mode="grab"] .t-look { display: block !important; left: 0; width: 0; }
+
 /* per mode: intro hanya tombol lewati; saat bersembunyi hanya melihat dan keluar */
 #touch[data-mode="intro"] .t-btn { display: none !important; }
 #touch[data-mode="intro"] .t-skip { display: flex !important; }
@@ -70,7 +76,7 @@ html.touch #view { filter: none; }
 /* ---------- HUD dan menu lebih besar untuk layar kecil ---------- */
 html.touch #hud { font-size: 3cqh; }
 html.touch #held-help, html.touch #lock-hint, html.touch #crosshair.hidden { display: none; }
-html.touch .hud-br { bottom: auto; top: 11cqh; }
+html.touch .hud-br { bottom: auto; top: calc(11cqh + env(safe-area-inset-top, 0px)); }
 html.touch #area { font-size: 0.9em; }
 html.touch #message { font-size: 3.4cqh; top: 14cqh; }
 html.touch #subtitle { font-size: 3.8cqh; bottom: 14cqh; }
@@ -78,7 +84,7 @@ html.touch .screen { font-size: 3.2cqh; }
 html.touch button:not(.t-btn) { font-size: 3.6cqh; padding: 1.6cqh 3cqw; min-width: 34cqw; }
 html.touch nav { gap: 2cqh; }
 html.touch .panel { font-size: 3cqh; }
-html.touch .panel-box { width: 84cqw; padding: 3cqh 4cqw; }
+html.touch .panel-box { width: min(84cqw, 170cqh); padding: 3cqh 4cqw; }
 html.touch .panel-box dl { gap: 1.3cqh 2cqw; }
 html.touch .panel-box input[type="range"] { height: 5cqh; }
 html.touch .panel-box input[type="checkbox"] { width: 4cqh; height: 4cqh; }

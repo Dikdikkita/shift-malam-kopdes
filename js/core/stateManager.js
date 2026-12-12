@@ -3,22 +3,24 @@
   'use strict';
 
   var S = KD.STATES = {
-    MAIN_MENU: 'MAIN_MENU', INTRO: 'INTRO', PLAYING: 'PLAYING', HIDING: 'HIDING',
+    MAIN_MENU: 'MAIN_MENU', MAP_SELECT: 'MAP_SELECT', GRABBED: 'GRABBED', INTRO: 'INTRO', PLAYING: 'PLAYING', HIDING: 'HIDING',
     CHASE: 'CHASE', CAUGHT: 'CAUGHT', GAME_OVER: 'GAME_OVER',
     ESCAPE_CUTSCENE: 'ESCAPE_CUTSCENE', VICTORY: 'VICTORY', PAUSED: 'PAUSED'
   };
 
   var ALLOWED = {
-    MAIN_MENU: ['INTRO'],
+    MAIN_MENU: ['MAP_SELECT', 'INTRO'],
+    MAP_SELECT: ['MAIN_MENU', 'INTRO'],
     INTRO: ['PLAYING', 'PAUSED', 'MAIN_MENU'],
-    PLAYING: ['HIDING', 'CHASE', 'CAUGHT', 'ESCAPE_CUTSCENE', 'PAUSED', 'MAIN_MENU'],
-    CHASE: ['PLAYING', 'HIDING', 'CAUGHT', 'ESCAPE_CUTSCENE', 'PAUSED', 'MAIN_MENU'],
-    HIDING: ['PLAYING', 'CHASE', 'PAUSED', 'MAIN_MENU'],
+    PLAYING: ['HIDING', 'CHASE', 'GRABBED', 'CAUGHT', 'ESCAPE_CUTSCENE', 'PAUSED', 'MAIN_MENU'],
+    CHASE: ['PLAYING', 'HIDING', 'GRABBED', 'CAUGHT', 'ESCAPE_CUTSCENE', 'PAUSED', 'MAIN_MENU'],
+    HIDING: ['PLAYING', 'CHASE', 'GRABBED', 'PAUSED', 'MAIN_MENU'],   // GRABBED: dicengkeram Teddy tepat saat keluar dari persembunyian
+    GRABBED: ['PLAYING', 'CHASE', 'CAUGHT', 'PAUSED', 'MAIN_MENU'],
     CAUGHT: ['GAME_OVER'],
     GAME_OVER: ['PLAYING', 'MAIN_MENU'],
     ESCAPE_CUTSCENE: ['VICTORY'],
-    VICTORY: ['MAIN_MENU'],
-    PAUSED: ['PLAYING', 'CHASE', 'HIDING', 'INTRO', 'MAIN_MENU']
+    VICTORY: ['MAIN_MENU', 'MAP_SELECT', 'INTRO'],
+    PAUSED: ['PLAYING', 'CHASE', 'HIDING', 'GRABBED', 'INTRO', 'MAIN_MENU']
   };
 
   KD.StateManager = function (events) {
@@ -33,7 +35,7 @@
       return false;
     },
     // true bila pemain sedang memegang kendali (termasuk saat bersembunyi)
-    isGameplay: function () { return this.is(S.PLAYING, S.CHASE, S.HIDING); },
+    isGameplay: function () { return this.is(S.PLAYING, S.CHASE, S.HIDING, S.GRABBED); },
     set: function (next) {
       if (next === this.current) return false;
       if (ALLOWED[this.current].indexOf(next) < 0) return false;

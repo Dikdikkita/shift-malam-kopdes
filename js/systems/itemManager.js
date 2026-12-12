@@ -3,7 +3,7 @@
   'use strict';
   var U = KD.U, C = KD.CONFIG;
 
-  var NAMES = { key: 'Kunci', can: 'Kaleng Kosong', bottle: 'Botol Kaca' };
+  var NAMES = { key: 'Kunci', can: 'Kaleng Kosong', bottle: 'Botol Kaca', tray_dirty: 'Ompreng Kotor', tray_clean: 'Ompreng Bersih' };
 
   KD.ItemManager = function (map, nav, events) {
     this.map = map;
@@ -16,16 +16,26 @@
     spawn: function (rnd) {
       var data = this.map.data, map = this.map, id = 1;
       this.items = [];
+      this.nextId = 1;
       // Acak daftar spawn, maksimal 1 kunci per area agar tersebar
-      var pool = U.shuffle(data.keySpawns, rnd), chosen = [], used = {};
-      for (var i = 0; i < pool.length && chosen.length < C.KEYS_REQUIRED; i++) {
+      var pool = U.shuffle(data.traySpawns || data.keySpawns, rnd), chosen = [], used = {}, count = [];
+      var want = data.traySpawns ? data.trayCount : C.KEYS_REQUIRED, per = data.traySpawns ? 2 : 1;
+      for (var i = 0; i < pool.length && chosen.length < want; i++) {
         var area = map.areaAt(pool[i].x, pool[i].y).id;
-        if (used[area]) continue;
-        used[area] = true;
+        if ((used[area] || 0) >= per) continue;
+        used[area] = (used[area] || 0) + 1;
         chosen.push(pool[i]);
       }
-      for (var k = 0; k < chosen.length; k++) this.items.push(make(id++, 'key', chosen[k]));
+      for (var k = 0; k < chosen.length; k++) this.items.push(make(id++, data.traySpawns ? 'tray_dirty' : 'key', chosen[k]));
       data.junkSpawns.forEach(function (j) { this.items.push(make(id++, j.type, j)); }, this);
+      this.nextId = id;
+    },
+
+    // item baru di tengah permainan (mis. ompreng bersih di rak)
+    add: function (type, pos) {
+      var it = make(this.nextId++, type, pos);
+      this.items.push(it);
+      return it;
     },
 
     keys: function () { return this.items.filter(function (i) { return i.type === 'key'; }); },

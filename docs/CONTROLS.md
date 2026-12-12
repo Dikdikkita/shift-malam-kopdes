@@ -3,7 +3,7 @@
 | Tombol | Aksi | Aktif saat |
 |---|---|---|
 | `W` `A` `S` `D` | Bergerak | Bermain, dikejar |
-| Mouse | Melihat | Bermain; terbatas saat sembunyi |
+| Mouse | Melihat | Bermain; terbatas saat sembunyi di lemari/kasur, bebas 360° di kolong meja |
 | `Shift` | Sprint | Bermain, dikejar |
 | `E` | Pintu, sembunyi, pasang kunci, keluar | Bermain |
 | `E` | Keluar dari persembunyian | Sembunyi |
@@ -25,6 +25,9 @@
 | `JATUH` / `LEMPAR` | Sama dengan `G` / `Q` (muncul saat membawa item) |
 | `II` | Jeda |
 | `LEWATI` | Lewati intro |
+
+Tambahan di map Dapur MBG: tahan `E` di mesin cuci untuk mencuci ompreng (ompreng bersih langsung di tangan); saat dicengkeram Teddy tekan `E` / Spasi / klik berulang
+(ponsel: tombol `LEPAS`). Di ponsel tombol `AKSI` bisa ditahan.
 
 Catatan: saat pointer terkunci, browser memakai `Esc` untuk melepas kunci, dan game otomatis dijeda.
 Untuk melanjutkan, klik **LANJUTKAN**.

@@ -1,9 +1,11 @@
-/* Hiding System: lemari dan kolong kasur. */
+/* Hiding System: lemari, kolong kasur, dan kolong meja (pandangan 360 derajat). */
 (function (KD) {
   'use strict';
   var U = KD.U;
 
-  var LIMITS = { lemari: { yaw: 0.42, pitch: 0.1 }, kasur: { yaw: 0.75, pitch: 0.06 } };
+  // yaw: batas melirik ke kiri/kanan dari arah awal. Infinity = putar bebas 360 derajat (kolong meja terbuka ke segala arah,
+  // di antara kaki meja, sehingga pemain bisa menoleh ke semua sisi).
+  var LIMITS = { lemari: { yaw: 0.42, pitch: 0.1 }, kasur: { yaw: 0.75, pitch: 0.06 }, meja: { yaw: Infinity, pitch: 0.28 } };
 
   KD.Hiding = function (map, events) {
     this.map = map;
@@ -69,7 +71,12 @@
       if (!this.spot) return;
       this.time += dt;
       var lim = LIMITS[this.spot.type], k = 0.0018 * sensitivity;
-      this.yawOffset = U.clamp(this.yawOffset + mx * k, -lim.yaw, lim.yaw);
+      this.yawOffset += mx * k;
+      if (lim.yaw === Infinity) {
+        // putaran penuh: jaga sudut tetap dalam (-PI, PI] agar tidak membesar tanpa batas
+        if (this.yawOffset > Math.PI) this.yawOffset -= Math.PI * 2;
+        else if (this.yawOffset < -Math.PI) this.yawOffset += Math.PI * 2;
+      } else this.yawOffset = U.clamp(this.yawOffset, -lim.yaw, lim.yaw);
       this.pitch = U.clamp(this.pitch - my * k * 0.6, -lim.pitch, lim.pitch);
       player.stamina = Math.min(KD.CONFIG.PLAYER.staminaMax, player.stamina + KD.CONFIG.PLAYER.regen * dt);
       if (player.stamina >= KD.CONFIG.PLAYER.recoverTo) player.exhausted = false;
@@ -83,6 +90,8 @@
         yaw: c.yaw + this.yawOffset,
         pitch: this.pitch,
         flash: 0.9, // mata menyesuaikan diri dengan gelap
+        // lemari: bagian dalam tidak digambar (overlay pintu). Meja justru digambar utuh: sisi bawah papan dan kaki meja
+        // terlihat dari kolong ke segala arah, jadi tidak ada overlay statis yang ikut berputar.
         skipOwner: this.spot.type === 'lemari' ? this.spot.id : null
       };
     }

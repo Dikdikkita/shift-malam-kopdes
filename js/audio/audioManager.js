@@ -10,17 +10,28 @@
     music: { menu: 0.5, game: 0.42, chase: 0.55 },
     ambient: { room: 0.35, wind: 0.3, lamp: 0.3, night: 0.32 },
     ghost: { voice: 1.4, detect: 1.5, catchScream: 1.4, chaseFar: 0.9, chaseNear: 1.1 },
-    player: { walk: 0.4, run: 0.45, breathTired: 0.55, breathHide: 0.28 }
+    player: { walk: 0.4, run: 0.45, breathTired: 0.55, breathHide: 0.28 },
+    asisten: { voice: 1.3, detect: 1.5, grab: 1.4, scream: 1.0, stun: 1.2 },
+    dialog: { ghost: 1.7, asisten: 1.7 },
+    dapur: { wash: 0.9, carStart: 1.0, carLoop: 0.8, carAway: 1.2 }
+  };
+
+  // Loop yang dipakai tiap map (musik gameplay dan ambience). null = tidak dipakai di map itu.
+  KD.AUDIO_PROFILES = {
+    kopdes: { game: 'bgm_game', room: 'amb_room', wind: 'amb_wind', night: 'amb_night', lamp: 'amb_lamp', outdoor: true, gameLevel: 0.42, roomLevel: 0.35 },
+    dapur: { game: 'bgm_game_dapur', room: 'amb_kitchen', wind: null, night: null, lamp: 'amb_lamp', outdoor: false, gameLevel: 0.42, roomLevel: 0.4 }
   };
   var TARGET_RMS = 0.1, SILENCE = 0.001; // -60 dBFS
 
   KD.AudioManager = function (raw) {
     this.ctx = null;
     this.volume = { master: 0.8, ambient: 0.7 };
-    this.timers = { cricket: 2, creak: 7, heart: 0, breath: 0, chase: 0, voice: 9 + Math.random() * 8 };
+    this.timers = { cricket: 2, creak: 7, heart: 0, breath: 0, chase: 0, voice: 9 + Math.random() * 8, avoice: 5 + Math.random() * 6 };
     this.raw = raw || {};   // {kunci: ArrayBuffer | [ArrayBuffer]} dari KD.loadAssets
     this.buf = {};          // {kunci: AudioBuffer | [AudioBuffer]} setelah didekode
     this.loops = {};        // loop berkas yang sedang berjalan
+    this.sloops = {};       // loop efek (cuci, mesin mobil, jeritan) yang dinyalakan sesuai kebutuhan
+    this.profile = KD.AUDIO_PROFILES.kopdes;
     this.lastPick = {};
     this.mix = { menu: 0, game: 0, chase: 0 };
     this.wasChasing = false;
@@ -70,13 +81,56 @@
       });
     },
 
+    // Menambah grup aset (mis. saat map dipilih); didekode segera bila AudioContext sudah ada
+    addRaw: function (raw) {
+      for (var k in raw) this.raw[k] = raw[k];
+      if (this.ctx) this.decodeAll();
+    },
+
+    // Membuang buffer yang tidak dipakai lagi (map lain) agar memori ponsel tidak membengkak
+    dropKeys: function (keys) {
+      keys.forEach(function (key) {
+        [this.loops, this.sloops].forEach(function (set) {
+          var l = set[key];
+          if (!l) return;
+          try { l.src.stop(); } catch (e) { /* sudah berhenti */ }
+          try { l.gain.disconnect(); } catch (e) { /* abaikan */ }
+          delete set[key];
+        });
+        delete this.buf[key]; delete this.raw[key];
+        if (this.decoding) delete this.decoding[key];
+      }, this);
+    },
+
+    setProfile: function (id) { this.profile = KD.AUDIO_PROFILES[id] || KD.AUDIO_PROFILES.kopdes; },
+
+    // Loop efek: dibuat saat pertama dibutuhkan; level 0 membuatnya hening
+    setSfx: function (key, level, time, pan) {
+      var b = this.buf[key], l = this.sloops[key], ctx = this.ctx;
+      if (!ctx) return;
+      if (!l) {
+        if (!b || level <= 0) return;
+        var gain = ctx.createGain(), panner = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
+        gain.gain.value = 0;
+        if (panner) { gain.connect(panner); panner.connect(this.sfx); } else gain.connect(this.sfx);
+        var src = ctx.createBufferSource();
+        src.buffer = b; src.loop = true; src.connect(gain); src.start();
+        l = this.sloops[key] = { buffer: b, gain: gain, panner: panner, src: src };
+      }
+      this.ramp(l.gain.gain, level * l.buffer.kdNorm, time || 0.15);
+      if (l.panner && pan !== undefined) this.ramp(l.panner.pan, U.clamp(pan, -1, 1), 0.15);
+    },
+
     decodeAll: function () {
       var self = this;
+      this.decoding = this.decoding || {};
       Object.keys(this.raw).forEach(function (key) {
+        if (self.buf[key] || self.decoding[key]) return;
+        self.decoding[key] = true;
         var item = self.raw[key], many = Array.isArray(item), list = many ? item : [item];
         Promise.all(list.map(function (ab) { return self.decode(ab); })).then(function (bufs) {
           bufs = bufs.filter(Boolean);
-          if (!bufs.length) return;
+          if (!bufs.length || self.raw[key] !== item) return;   // kosong, atau sudah dibuang saat didekode
           bufs.forEach(function (b) { self.analyse(b, key); });
           self.buf[key] = many ? bufs : bufs[0];
           self.onReady(key);
@@ -343,22 +397,22 @@
       var k = scene === 'paused' ? 0.35 : on ? 1 : 0;
       var game = scene === 'game';
       var prox = game ? p.proximity || 0 : 0;
-      var L = KD.AUDIO_LEVELS, now = this.ctx.currentTime, loops = this.loops;
+      var L = KD.AUDIO_LEVELS, now = this.ctx.currentTime, loops = this.loops, P = this.profile;
 
       // Loop berkas menggantikan loop sintetis yang sepadan (yang sintetis dibisukan, bukan dihapus)
-      this.ramp(this.drone.gain.gain, (loops.amb_room ? 0 : 0.11) * k, 0.5);
-      this.ramp(this.wind.gain.gain, (loops.amb_wind ? 0 : 0.09) * k, 0.8);
-      this.ramp(this.buzz.gain.gain, (loops.amb_lamp ? 0 : 0.004 + (p.buzz || 0) * 0.028) * k, 0.1);
+      this.ramp(this.drone.gain.gain, (P.room && loops[P.room] ? 0 : 0.11) * k, 0.5);
+      this.ramp(this.wind.gain.gain, (!P.outdoor || (P.wind && loops[P.wind]) ? 0 : 0.09) * k, 0.8);
+      this.ramp(this.buzz.gain.gain, (P.lamp && loops[P.lamp] ? 0 : 0.004 + (p.buzz || 0) * 0.028) * k, 0.1);
       this.ramp(this.presence.gain.gain, prox * prox * 0.22, 0.25);
       this.ramp(this.presence.filter.frequency, 260 + prox * 1100, 0.3);
       this.ramp(this.hiss.gain.gain, prox > 0.55 ? (prox - 0.55) * 0.12 : 0, 0.3);
       this.ramp(this.muffle.frequency, p.hiding ? 550 : 9000, 0.2);
       this.wind.filter.frequency.value = 280 + Math.sin(now * 0.23) * 120;
 
-      this.setLoop('amb_room', L.ambient.room * k, 0.8);
-      this.setLoop('amb_wind', L.ambient.wind * (0.85 + Math.sin(now * 0.23) * 0.15) * k, 0.8);
-      this.setLoop('amb_lamp', L.ambient.lamp * (0.12 + (p.buzz || 0) * 0.88) * k, 0.1);
-      this.setLoop('amb_night', L.ambient.night * k, 0.8);
+      if (P.room) this.setLoop(P.room, P.roomLevel * k, 0.8);
+      if (P.wind) this.setLoop(P.wind, L.ambient.wind * (0.85 + Math.sin(now * 0.23) * 0.15) * k, 0.8);
+      if (P.lamp) this.setLoop(P.lamp, L.ambient.lamp * (0.12 + (p.buzz || 0) * 0.88) * k, 0.1);
+      if (P.night) this.setLoop(P.night, L.ambient.night * k, 0.8);
 
       // Musik latar: menu, gameplay, dan pengejaran saling menggantikan lewat crossfade
       if (scene === 'menu') this.mix = { menu: 1, game: 0, chase: 0 };
@@ -367,13 +421,14 @@
       if (chasing && !this.wasChasing && loops.bgm_chase && loops.bgm_chase.gain.gain.value < 0.02) this.startLoop(loops.bgm_chase);
       this.wasChasing = chasing;
       this.setLoop('bgm_menu', mx.menu * L.music.menu * k, 1.2);
-      this.setLoop('bgm_game', mx.game * L.music.game * k, chasing ? 0.5 : 1.5);
+      this.setLoop(P.game, mx.game * P.gameLevel * k, chasing ? 0.5 : 1.5);
       this.setLoop('bgm_chase', mx.chase * L.music.chase * k, chasing ? 0.35 : 1.4);
 
       // Suara Ghost saat mengejar: loop jauh dan dekat saling melebur menurut jarak
-      var near = chasing ? U.clamp((prox - 0.25) / 0.5, 0, 1) : 0;
-      this.setLoop('ghost_chase_far', chasing ? (1 - near * 0.7) * L.ghost.chaseFar : 0, chasing ? 0.25 : 0.5);
-      this.setLoop('ghost_chase_near', near * L.ghost.chaseNear, chasing ? 0.25 : 0.5);
+      var gch = game && (p.ghostChase !== undefined ? !!p.ghostChase : !!p.chasing);   // loop ini khusus Ghost
+      var near = gch ? U.clamp((prox - 0.25) / 0.5, 0, 1) : 0;
+      this.setLoop('ghost_chase_far', gch ? (1 - near * 0.7) * L.ghost.chaseFar : 0, gch ? 0.25 : 0.5);
+      this.setLoop('ghost_chase_near', near * L.ghost.chaseNear, gch ? 0.25 : 0.5);
       ['ghost_chase_far', 'ghost_chase_near'].forEach(function (key) {
         var l = loops[key];
         if (l && l.panner) this.ramp(l.panner.pan, U.clamp(p.ghostPan || 0, -1, 1), 0.2);
@@ -384,7 +439,7 @@
       t.cricket -= dt;
       if (t.cricket <= 0) {
         t.cricket = 1.2 + Math.random() * 3;
-        if (!loops.amb_night) {
+        if (P.outdoor && !(P.night && loops[P.night])) {
           var pan = Math.random() * 2 - 1;
           for (var i = 0; i < 4; i++) this.tone({ freq: 4300 + pan * 200, dur: 0.035, vol: 0.016, delay: i * 0.06, pan: pan, dest: this.ambient });
         }
@@ -406,6 +461,15 @@
           });
           t.voice = 7 + Math.random() * 16;
         } else t.voice = 1.5;
+      }
+
+      // Suara acak Asisten saat berpatroli (hanya terdengar bila dekat)
+      t.avoice -= dt;
+      if (t.avoice <= 0 && this.buf.asisten_voice) {
+        if (p.asistenPatrol && (p.asistenVol || 0) > 0.03) {
+          this.play('asisten_voice', { vol: L.asisten.voice * Math.max(0.35, p.asistenVol), pan: p.asistenPan || 0, lowpass: p.asistenOccluded ? 700 : 0, jitter: 0.06 });
+          t.avoice = 6 + Math.random() * 10;
+        } else t.avoice = 1.5;
       }
 
       t.heart -= dt;

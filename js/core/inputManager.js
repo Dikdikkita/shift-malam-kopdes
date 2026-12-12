@@ -35,7 +35,7 @@
         self.mouseDY += KD.U.clamp(e.movementY || 0, -200, 200);
       }
     });
-    target.addEventListener('mousedown', function () { self.dragging = true; });
+    target.addEventListener('mousedown', function () { self.dragging = true; self.pressedKeys.Mouse0 = true; });   // klik juga dihitung sebagai tekanan (lepas dari cengkeraman)
     window.addEventListener('mouseup', function () { self.dragging = false; });
 
     document.addEventListener('pointerlockchange', function () {
