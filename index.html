@@ -29,10 +29,12 @@
 
     <div id="hud">
       <div class="hud-tl">
-        <div id="keys"><span class="label">KUNCI</span> <b id="key-count">0/5</b><span id="key-slots"></span></div>
+        <div id="keys"><span class="label" id="prog-label">KUNCI</span> <b id="key-count">0/5</b><span id="key-slots"></span></div>
+        <div id="prog-sub"></div>
         <div id="objective"></div>
       </div>
       <div id="area"></div>
+      <div id="nav"><i id="nav-arrow"></i><span id="nav-text"></span></div>
       <div id="crosshair"></div>
       <div id="prompt"></div>
       <div class="hud-bl">
@@ -44,8 +46,11 @@
         <div id="held-help"></div>
       </div>
       <div id="lock-hint"></div>
+      <div id="struggle"><span id="struggle-label"></span><div id="struggle-bar"><i id="struggle-fill"></i></div></div>
+      <div id="wash"><span>MENCUCI…</span><div id="wash-bar"><i id="wash-fill"></i></div></div>
     </div>
 
+    <div id="dialog"><b id="dialog-who"></b> <span id="dialog-text"></span></div>
     <div id="message"></div>
     <div id="subtitle"></div>
     <div id="skip-hint"><span class="desktop-only">[SPASI] Lewati</span></div>
@@ -55,7 +60,7 @@
         <p class="kicker">KOPERASI DESA MERAH PUTIH</p>
         <h1><span>SHIFT MALAM</span><span class="red">KOPDES</span></h1>
         <nav>
-          <button data-action="new-game">NEW GAME</button>
+          <button data-action="map-select">NEW GAME</button>
           <button data-action="settings">SETTINGS</button>
           <button data-action="credits">CREDITS</button>
           <button data-action="exit">EXIT</button>
@@ -63,6 +68,23 @@
         <p id="menu-notice"></p>
       </div>
       <p class="menu-foot">Gunakan headphone · <span class="desktop-only">Klik di mana saja</span><span class="touch-only">Ketuk layar</span> untuk menyalakan suara</p>
+    </div>
+
+    <div id="mapselect" class="screen">
+      <div class="menu-box center">
+        <h2>PILIH MAP</h2>
+        <div id="map-cards">
+          <button class="map-card" data-action="map:kopdes" data-map="kopdes">
+            <span class="map-thumb"></span><span class="map-part">BAGIAN 1</span><b>SHIFT MALAM KOPDES</b>
+            <span class="map-blurb">Pintu digembok lima kali. Temukan lima kunci dan kabur dari Wowo.</span><span class="map-done">SELESAI ✓</span>
+          </button>
+          <button class="map-card" data-action="map:dapur" data-map="dapur">
+            <span class="map-thumb"></span><span class="map-part">BAGIAN 2</span><b>SHIFT MALAM DAPUR MBG</b>
+            <span class="map-blurb">Cuci 10 ompreng kotor, muat ke Suzuki Carry, lalu kabur. Wowo kini punya Teddy.</span><span class="map-done">SELESAI ✓</span>
+          </button>
+        </div>
+        <nav><button data-action="main-menu">KEMBALI</button></nav>
+      </div>
     </div>
 
     <div id="pause" class="screen">
@@ -80,7 +102,7 @@
     <div id="gameover" class="screen">
       <div class="menu-box center">
         <h2 class="red">GAME OVER</h2>
-        <p>Shift malammu tidak pernah selesai.</p>
+        <p id="gameover-text">Shift malammu tidak pernah selesai.</p>
         <nav>
           <button data-action="retry">RETRY</button>
           <button data-action="main-menu">MAIN MENU</button>
@@ -90,9 +112,9 @@
 
     <div id="victory" class="screen">
       <div class="menu-box center">
-        <h2>YOU ESCAPED</h2>
-        <p>Kamu tidak akan mengambil shift malam lagi.</p>
-        <nav><button data-action="main-menu">MAIN MENU</button></nav>
+        <h2 id="victory-title">YOU ESCAPED</h2>
+        <p id="victory-text">Kamu tidak akan mengambil shift malam lagi.</p>
+        <nav><button id="victory-next" data-action="next-map">LANJUT: BAGIAN 2</button><button data-action="main-menu">MAIN MENU</button></nav>
       </div>
     </div>
 
@@ -120,8 +142,8 @@
         <p><b>SHIFT MALAM KOPDES</b></p>
         <p>Game horor survival first-person dengan raycasting.</p>
         <p>Engine, kode, tekstur dinding, dan efek dibuat dengan<br>JavaScript, HTML5 Canvas, CSS, dan Web Audio API.</p>
-        <p>Gambar Ghost, gambar pelari, musik, dan efek suara<br>memakai aset buatan pengembang.</p>
-        <p>Cerita ini fiksi dan tidak mewakili koperasi mana pun.</p>
+        <p>Gambar Wowo, gambar pelari, musik, dan efek suara<br>memakai aset buatan pengembang.</p>
+        <p>Cerita ini fiksi dan tidak mewakili koperasi, dapur, atau pihak mana pun.</p>
         <button data-action="close-panel">KEMBALI</button>
       </div>
     </div>
@@ -133,7 +155,8 @@
           <dt>W A S D</dt><dd>Bergerak</dd>
           <dt>Mouse</dt><dd>Melihat</dd>
           <dt>Shift</dt><dd>Sprint</dd>
-          <dt>E</dt><dd>Interaksi (pintu, sembunyi, gembok)</dd>
+          <dt>E</dt><dd>Interaksi (pintu, sembunyi, gembok); tahan untuk mencuci ompreng</dd>
+          <dt>E / Spasi / klik</dt><dd>Tekan berulang untuk lepas dari cengkeraman Teddy</dd>
           <dt>F</dt><dd>Ambil item</dd>
           <dt>G</dt><dd>Jatuhkan item</dd>
           <dt>Q</dt><dd>Lempar item</dd>
@@ -143,7 +166,8 @@
           <dt>Joystick kiri</dt><dd>Bergerak (kecepatan tetap)</dd>
           <dt>Tombol LARI di atas joystick</dt><dd>Geser jari ke sana, lari bertahan sampai joystick dilepas</dd>
           <dt>Geser kanan</dt><dd>Melihat</dd>
-          <dt>AKSI</dt><dd>Pintu, sembunyi, gembok, keluar</dd>
+          <dt>AKSI</dt><dd>Pintu, sembunyi, gembok, keluar; tahan untuk mencuci ompreng</dd>
+          <dt>LEPAS</dt><dd>Ketuk berulang untuk lepas dari cengkeraman Teddy</dd>
           <dt>AMBIL</dt><dd>Ambil item (muncul saat dekat item)</dd>
           <dt>JATUH / LEMPAR</dt><dd>Muncul saat membawa item</dd>
           <dt>II</dt><dd>Jeda</dd>
@@ -164,16 +188,22 @@
   <script src="js/core/inputManager.js"></script>
   <script src="js/core/engine.js"></script>
   <script src="js/world/mapData.js"></script>
+  <script src="js/world/mapDataDapur.js"></script>
+  <script src="js/world/levels.js"></script>
   <script src="js/world/mapManager.js"></script>
   <script src="js/world/navigation.js"></script>
   <script src="js/render/textures.js"></script>
+  <script src="js/render/texturesDapur.js"></script>
   <script src="js/render/raycaster.js"></script>
   <script src="js/render/overlays.js"></script>
   <script src="js/entities/player.js"></script>
   <script src="js/entities/ghost.js"></script>
+  <script src="js/entities/assistant.js"></script>
   <script src="js/systems/itemManager.js"></script>
   <script src="js/systems/inventory.js"></script>
   <script src="js/systems/hiding.js"></script>
+  <script src="js/systems/encounter.js"></script>
+  <script src="js/systems/trayObjective.js"></script>
   <script src="js/audio/audioManager.js"></script>
   <script src="js/ui/settings.js"></script>
   <script src="js/ui/uiManager.js"></script>

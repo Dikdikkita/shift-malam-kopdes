@@ -34,9 +34,9 @@ Gunakan headphone. Browser baru menyalakan suara setelah klik atau tombol pertam
    untuk memasangnya pada satu gembok. Angka `KUNCI 0/5` menghitung gembok yang sudah terbuka.
 3. Setelah 5/5, tekan `E` untuk membuka pintu, lalu `E` lagi (atau berjalan maju) untuk keluar.
 
-### Menghadapi Ghost
+### Menghadapi Wowo (di kode: `Ghost`)
 
-- Ghost hanya mengejar bila kamu berada dalam jarak, di depan pandangannya, dan tidak terhalang.
+- Wowo hanya mengejar bila kamu berada dalam jarak, di depan pandangannya, dan tidak terhalang.
 - Tembok, pintu tertutup, rak, dan lemari menghalangi pandangannya. Meja rendah tidak.
 - Bersembunyilah di lemari atau kolong kasur. Ia akan memeriksa tempat terakhir ia melihatmu selama 3–5 detik.
 - Barang yang jatuh berbunyi. Lempar kaleng atau botol untuk memancingnya ke tempat lain.
@@ -65,6 +65,37 @@ Medium 512×288, High 720×405), dan Fullscreen. Tersimpan di browser, kecuali F
 
 `EXIT` hanya bisa menutup tab bila browser mengizinkan. Selain itu muncul petunjuk untuk menutupnya sendiri.
 
+## Map
+
+NEW GAME membuka layar **Pilih Map**. Kedua map selalu terbuka; tanda ✓ muncul bila sudah diselesaikan.
+
+| Map | Cerita | Musuh | Objektif |
+|---|---|---|---|
+| **Bagian 1: Shift Malam Kopdes** | Terjebak shift malam di koperasi | Wowo | Temukan 5 kunci, buka gembok pintu keluar |
+| **Bagian 2: Shift Malam Dapur MBG** | Pekerjaan baru sebagai tukang cuci ompreng; pintu dikunci dari luar | Wowo + Teddy | Kumpulkan 10 ompreng kotor, cuci, muat ke Suzuki Carry, lalu kabur |
+
+Cerita nyambung: akhir Bagian 1 (epilog: fajar, selebaran lowongan, kartu judul) langsung menuju intro Bagian 2, dan layar
+kemenangan Bagian 1 menawarkan **LANJUT: BAGIAN 2**. Akhir Bagian 2 adalah naik Suzuki Carry dan kabur.
+
+**Dapur MBG:** masukkan ompreng kotor ke **mesin cuci ompreng** dengan `E` (satu item per tangan, seperti biasa), lalu **tahan `E`** di mesin
+untuk mencuci (1,2 detik per ompreng, airnya berisik dan memancing musuh). Ompreng bersih **langsung berada di tanganmu** begitu selesai dicuci
+(tangan harus kosong untuk mencuci, jadi muat dulu ompreng itu ke mobil sebelum mencuci yang berikutnya). Bawa ke bak belakang
+Suzuki Carry di dock. Setelah 10/10, `E` di pintu pengemudi memulai akhir. Tempat sembunyi: lemari loker dan kolong meja (tanpa kasur).
+Dari kolong meja kamu bisa **menoleh 360°**; di lemari dan kasur pandanganmu tetap terbatas.
+
+**Penanda interaksi:** mesin cuci ompreng berbentuk mesin sungguhan (panel kontrol berlampu, pintu berjendela, papan "MESIN CUCI" di dinding).
+Saat mesin atau mobil adalah tujuanmu berikutnya, benda itu **menyala berdenyut (highlight cyan)**, sebuah **panah melayang** muncul di atasnya,
+dan **panah navigasi + jarak** tampil di atas layar. Highlight menjadi paling terang saat kamu sudah di jangkauan interaksi.
+
+**Teddy** (di kode: `Assistant`): berpatroli dan mengejar (lebih lambat dari lari pemain), tidak membunuh. Bila menangkap, ia menjerit memanggil Wowo
+dan pemain harus menekan `E` / Spasi / klik berulang (ponsel: tombol **LEPAS**) untuk lepas. Berhasil lepas: Teddy pingsan 4 detik
+dan berhenti menjerit, tetapi Wowo tetap menuju lokasi itu. Bila Wowo tiba sebelum pemain lepas, pemain tertangkap Wowo.
+Wowo dan Teddy saling menembus (tidak ada tabrakan antar-musuh) dan, bila berpapasan saat berpatroli, berdialog:
+Wowo "Gila kamu!", Teddy "Kamu yang gila!". Angka keseimbangan ada di `CONFIG.ASISTEN`, `CONFIG.STRUGGLE`, dan `CONFIG.TRAY`.
+
+Menambah map baru: buat data peta (seperti `js/world/mapDataDapur.js`), daftarkan di `js/world/levels.js`, tambahkan grup aset
+di `KD.ASSET_MANIFEST.groups`, dan profil audio di `KD.AUDIO_PROFILES`.
+
 ## Bermain di ponsel
 
 Game mendeteksi layar sentuh otomatis (tambahkan `?touch=1` ke URL untuk memaksa, `?touch=0` untuk mematikan).
@@ -80,6 +111,12 @@ komputer dari ponsel); klik dua kali `index.html` hanya cocok untuk desktop.
 | **AMBIL** | Muncul saat dekat item |
 | **JATUH** / **LEMPAR** | Muncul saat membawa item |
 | **II** | Jeda |
+
+Layar: panggung memenuhi seluruh layar pada rasio landscape apa pun (4:3 sampai 21:9, tanpa pita hitam). Kanvas render
+dibuat sesuai rasio dengan jumlah piksel tetap, jadi layar lebar tidak lebih berat; FOV vertikal tetap sehingga layar lebar
+melihat lebih luas ke samping (FOV horizontal 68° di 16:9, ~80° di 20:9), dan layar yang lebih tinggi dari 16:9 melihat lebih
+banyak ke atas-bawah. Overlay lemari/kasur dan adegan kabur ikut menyesuaikan, HUD dan menu menghindari notch/area aman.
+Rasio di luar 1,2 sampai 2,7 dipotong, bukan diregangkan.
 
 Penyesuaian untuk ponsel: layar penuh dan kunci landscape dicoba saat NEW GAME (iPhone tidak mendukung layar
 penuh di Safari; pakai *Tambah ke Layar Utama* agar tampil tanpa bilah browser), game dijeda dan muncul petunjuk bila
@@ -110,8 +147,8 @@ shift-malam-kopdes/
 └── tests/          logic.test.js, e2e.py, balance.sim.js
 ```
 
-Tekstur dinding dan efek tetap prosedural. Sprite Ghost, gambar pelari, musik, dan sebagian efek suara
-memakai berkas di `assets/`. **Setiap aset eksternal punya cadangan prosedural**: berkas yang hilang atau gagal
+Tekstur dinding dan efek tetap prosedural. Sprite Wowo, gambar pelari, musik, dan sebagian efek suara
+memakai berkas di `assets/`. **Setiap aset eksternal punya cadangan prosedural (kecuali sprite Teddy, yang memakai sprite Wowo sebagai placeholder)**: berkas yang hilang atau gagal
 dimuat tidak merusak game, suara atau gambar sintetis lama yang dipakai.
 
 ## Aset eksternal
@@ -120,19 +157,19 @@ Semua berkas yang dikenali didaftar di `KD.ASSET_MANIFEST` (`js/core/assetLoader
 
 | Aset | Berkas | Menggantikan |
 |---|---|---|
-| Ghost melayang (2 bingkai) | `images/ghost/ghost_float_a/b.png` (256×512) | sprite `ghost0/1` |
-| Ghost mengejar dan menerjang | `images/ghost/ghost_chase.png` (256×512) | sprite `ghostFace` |
+| Wowo melayang (2 bingkai) | `images/ghost/ghost_float_a/b.png` (256×512) | sprite `ghost0/1` |
+| Wowo mengejar dan menerjang | `images/ghost/ghost_chase.png` (256×512) | sprite `ghostFace` |
 | Pelari di cutscene kabur | `images/player/player_run.png` | `drawRunner` (vektor) |
 | Musik menu, gameplay, pengejaran | `audio/music/bgm_*.ogg` | tidak ada sebelumnya (denyut sintetis saat chase dimatikan bila `bgm_chase` ada) |
 | Ambience: ruang, angin, lampu, malam | `audio/ambient/amb_*_loop.ogg` | drone, angin, dengung lampu, jangkrik sintetis |
-| Suara Ghost: acak, deteksi, loop kejar jauh/dekat, tertangkap | `audio/ghost/*` | stinger dan jumpscare sintetis; suara acak baru |
+| Suara Wowo: acak, deteksi, loop kejar jauh/dekat, tertangkap | `audio/ghost/*` | stinger dan jumpscare sintetis; suara acak baru |
 | Langkah jalan/lari, napas lelah/sembunyi | `audio/player/*` | langkah dan napas sintetis |
 
 Menambah variasi suara: letakkan `nama_09.ogg` di folder yang sama, naikkan jumlahnya di manifest, lalu jalankan
 `python3 tools/bundle_assets.py`. Level campuran diatur di `KD.AUDIO_LEVELS` (`js/audio/audioManager.js`).
 Setiap berkas dinormalisasi otomatis saat dimuat, jadi level asli berkas tidak perlu disamakan.
 
-Yang masih sintetis: pintu, gembok, benturan item, detak jantung, langkah Ghost, UI, kemenangan, derit dan kehadiran Ghost.
+Yang masih sintetis: pintu, gembok, benturan item, detak jantung, langkah Wowo, UI, kemenangan, derit dan kehadiran Wowo.
 
 ## Pengujian (opsional, untuk pengembang)
 
@@ -140,6 +177,8 @@ Yang masih sintetis: pintu, gembok, benturan item, detak jantung, langkah Ghost,
 node --test tests/logic.test.js   # logika: collision, AI, hiding, item, state (Node 18+)
 node --test tests/assets.test.js  # semua berkas di manifest ada dan bundel sinkron
 node --test tests/touch.test.js   # input virtual, gerak analog joystick, teks tombol sentuh
+node --test tests/layout.test.js  # ukuran kanvas, FOV, dan render di berbagai rasio layar
+node --test tests/levels.test.js  # registry level, peta Dapur, objektif ompreng, Teddy, papasan
 node tests/balance.sim.js         # simulasi bot untuk mengukur tingkat kesulitan
 python3 tests/e2e.py              # uji di Chromium (perlu Playwright), beberapa menit
 ```
